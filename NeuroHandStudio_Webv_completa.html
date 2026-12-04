@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroHand Studio Web</title>
+<style>
+:root{--bg:#0B0F17;--panel:#131A26;--line:#1E293B;--hover:#334155;--text:#F8FAFC;--muted:#94A3B8;--faint:#475569;
+--cyan:#38BDF8;--green:#10B981;--amber:#F59E0B;--violet:#818CF8;--red:#EF4444;--pink:#F472B6;--state:#475569}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--line);border:1px solid var(--hover);border-radius:6px;padding:6px 10px;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--cyan)}
+button:disabled{opacity:.35;cursor:default;border-color:var(--hover)}
+button.primary{background:#0C4A6E;border-color:var(--cyan)}
+button.save{background:#047857;border-color:var(--green)}
+button.link{background:none;border:0;color:var(--muted);padding:3px 4px}
+button.link:hover{color:var(--cyan);text-decoration:underline}
+button.danger{background:#DC2626;border:2px solid #FCA5A5;font-size:14px;font-weight:700;padding:11px 18px}
+input,select,textarea{background:var(--bg);border:1px solid var(--hover);border-radius:6px;padding:6px 9px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan)}
+input[readonly]{opacity:.6}
+input[type=range]{padding:0;border:0;background:transparent;accent-color:var(--cyan);flex:1;min-width:0}
+textarea{resize:vertical}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:9px;min-width:0}
+.cap{color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.note{color:var(--muted);font-size:10.5px}
+.mono{font-family:Consolas,"Courier New",monospace;font-weight:700}
+.row{display:flex;gap:6px;align-items:center}
+.between{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.hidden{display:none!important}
+
+/* ---------- login ---------- */
+#login{height:100%;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.loginbox{width:420px;max-width:100%;background:var(--bg);border:1px solid var(--line);border-top:3px solid transparent;
+border-image:linear-gradient(90deg,var(--cyan),var(--green)) 1;padding:34px 40px;margin:auto}
+.logo{width:64px;height:64px;margin:0 auto;border-radius:16px;background:var(--panel);border:1.5px solid var(--cyan);color:var(--cyan);
+display:flex;align-items:center;justify-content:center;font:700 24px Consolas,monospace}
+.loginbox h1{text-align:center;font-size:25px;margin-top:14px}
+.loginbox .sub{text-align:center;color:var(--muted);font-size:11.5px}
+.loginbox label{display:block;margin:12px 0 4px}
+.loginbox input{padding:9px 11px;font-size:14px}
+.loginbox .big{width:100%;padding:10px;font-size:14px;margin-top:8px}
+.err{color:var(--red);font-size:12px;min-height:17px;margin-top:8px}
+.ethic{border:1px solid var(--amber);background:rgba(245,158,11,.08);color:#FDE68A;border-radius:6px;padding:7px 10px;font-size:10.5px;line-height:1.45}
+
+/* ---------- app ---------- */
+#app{height:100%;display:flex;flex-direction:column;gap:4px;padding:6px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 14px;position:relative;z-index:60}
+header .title{flex:1;min-width:230px}
+header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding:0 6px;gap:8px;flex-wrap:wrap}
+.tab{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--muted);padding:7px 18px;font-size:12.5px;font-weight:700}
+.tab.on{color:var(--text);border-bottom-color:var(--cyan)}
+.avatar{width:26px;height:26px;border-radius:13px;background:#0C4A6E;border:1px solid var(--cyan);display:flex;align-items:center;justify-content:center;font-weight:700}
+#banner{background:#B91C1C;border:2px solid #FECACA;border-radius:8px;padding:7px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:15px;position:relative;z-index:55}
+#serialWarn{border:1px solid var(--amber);background:rgba(245,158,11,.1);border-radius:8px;padding:6px 12px;display:flex;justify-content:space-between;gap:10px;font-size:11.5px}
+#live{flex:1;min-height:0;display:grid;grid-template-columns:38fr 37fr minmax(320px,25fr);gap:7px}
+.col{display:flex;flex-direction:column;gap:7px;min-height:0;min-width:0}
+.cv{border-color:var(--state);padding:3px;position:relative;min-height:0}
+.cv canvas{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);display:block}
+#scopeCard{flex:60}#plotCard{flex:40}#twinCard{flex:1}
+#twin{cursor:move;touch-action:none}
+#right{min-height:0}
+#rscroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0;padding-right:2px}
+#rscroll>*{flex:none}
+#logCard{height:158px;flex:none;display:flex;flex-direction:column;gap:5px}
+#log{flex:1;overflow-y:auto;font-size:11px;line-height:1.45}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.kpi .v{font-size:23px}
+.badge{display:inline-block;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:700;background:var(--line)}
+.chk{display:flex;justify-content:space-between;font-size:11.5px}
+.chk b{font-size:11.5px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.seg button{background:transparent;color:var(--muted);font-size:10.5px;padding:6px 2px}
+.omegas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;margin-top:5px;text-align:center}
+.omegas div{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px}
+.omegas b{display:block;font-size:14px}
+.sug{border:1.5px solid var(--sug,var(--line));border-radius:8px;padding:8px 10px;line-height:1.5}
+.sug h4{color:var(--sug,var(--text));font-size:12.5px;margin-bottom:2px}
+.sug ul{margin:3px 0 3px 18px}
+#norms{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px}
+#norms>*{flex:none}
+#norms h2{font-size:15px;margin-bottom:6px}
+#norms th{position:static}
+#norms td{line-height:1.45;font-size:11.5px}
+#pside{overflow-y:auto}
+.seg button.on{background:#0C4A6E;border-color:var(--cyan);color:var(--text)}
+.sl{margin-top:5px;font-size:11.5px}
+.sl .row button{width:44px;padding:2px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.item{padding:5px 8px;border-radius:6px;cursor:pointer}
+.item:hover{background:var(--line)}
+.item.on{background:#0C4A6E}
+.tag{font-size:9.5px;font-weight:700}
+#overlay{position:absolute;left:12px;right:12px;bottom:140px;margin:auto;max-width:480px;background:rgba(11,15,23,.8);border:2px solid var(--cyan);border-radius:10px;padding:10px 14px;text-align:center}
+#overlay .btns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:7px}
+
+/* ---------- pacientes ---------- */
+#patients{flex:1;min-height:0;display:grid;grid-template-columns:minmax(270px,22fr) 50fr 28fr;gap:7px}
+#plist{flex:1;overflow-y:auto;min-height:80px}
+.tablewrap{flex:1;overflow:auto;min-height:0}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{background:var(--line);color:var(--muted);font-size:10px;text-align:left;padding:7px 6px;position:sticky;top:0}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:#1A2436}
+.chartcard{flex:none;position:relative;height:230px}
+#sCard .tablewrap{min-height:140px}
+#sugBox{max-height:46%;overflow:auto}
+
+footer{font-size:10.5px;text-align:center;padding:4px 10px}
+
+/* ---------- modales ---------- */
+#modal{position:fixed;inset:0;background:rgba(3,6,12,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:70px 14px 14px}
+#modalBox{width:520px;max-width:100%;max-height:100%;overflow:auto;padding:18px}
+#modalBox h2{font-size:16px;margin-bottom:6px}
+#modalBox p{white-space:pre-line;line-height:1.5}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.facts b{display:block;font-size:14px}
+
+@media (max-width:1100px){
+ #app{height:auto;min-height:100%}
+ #live,#patients{grid-template-columns:1fr}
+ #scopeCard{flex:none;height:380px}#plotCard{flex:none;height:260px}#twinCard{flex:none;height:640px}
+ #rscroll{overflow:visible}#plist{max-height:260px}.chartcard{flex:none;height:260px}#pside{overflow:visible}#sugBox{max-height:none}#norms{overflow:visible}
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== INICIO DE SESIÓN ===================== -->
+<section id="login">
+  <div class="loginbox">
+    <div class="logo">NH</div>
+    <h1>NeuroHand Studio</h1>
+    <div class="sub">Estación biomecánica · Órtesis de índice 1-GDL<br>FIM-UNI · ABET 2026 · versión web</div>
+    <form id="loginForm" autocomplete="off">
+      <label class="cap" for="user">Usuario / código terapeuta</label><input id="user">
+      <label class="cap" for="pass">Contraseña</label><input id="pass" type="password">
+      <div class="err" id="loginErr"></div>
+      <button class="primary big" type="submit">Iniciar sesión</button>
+      <div class="between" style="margin-top:12px">
+        <button class="link" type="button" id="showCreate">Crear cuenta</button>
+        <button class="link" type="button" id="guest">Entrar como Invitado Demo</button>
+      </div>
+    </form>
+    <form id="createForm" class="hidden" autocomplete="off">
+      <label class="cap">Nombre completo</label><input id="newName">
+      <label class="cap">Usuario / código</label><input id="newUser">
+      <label class="cap">Contraseña (mínimo 4)</label><input id="newPass" type="password">
+      <label class="cap">Repetir contraseña</label><input id="newPass2" type="password">
+      <div class="err" id="createErr"></div>
+      <button class="save big" type="submit">Crear cuenta y entrar</button>
+      <button class="link" type="button" id="backLogin" style="margin-top:8px">← Volver</button>
+    </form>
+    <div class="ethic" style="margin-top:18px">Prototipo <b>académico / experimental</b>: no constituye un dispositivo médico certificado.
+    Los registros precargados corresponden a <b>protocolos simulados</b>. El acceso local solo organiza el uso: no protege datos sensibles.</div>
+  </div>
+</section>
+
+<!-- ===================== APLICACIÓN ===================== -->
+<div id="app" class="hidden">
+  <header class="card">
+    <div class="title">
+      <h1>ÓRTESIS MECATRÓNICA ÍNDICE 1-GDL | FIM-UNI ABET 2026</h1>
+      <div class="note" id="linkText">NeuroHand Studio · sin conexión</div>
+    </div>
+    <button class="primary" id="btnUsb">Conectar USB</button>
+    <button id="btnSim" style="border-color:var(--pink)">MODO SIMULADOR DEMO</button>
+    <div style="text-align:center;min-width:120px">
+      <div class="mono" id="clock" style="font-size:19px">00:00:00</div>
+      <div class="note" id="latSerial">Serie: —</div>
+    </div>
+    <button class="danger" id="btnStop" title="Teclas X o Esc. El botón BOOT de la órtesis es el paro físico.">⛔ PARO DE EMERGENCIA (X)</button>
+  </header>
+
+  <nav id="tabs">
+    <div><button class="tab on" id="tabLive">ESTACIÓN EN VIVO</button><button class="tab" id="tabPat">PACIENTES Y SESIONES</button><button class="tab" id="tabNorm">NORMATIVA Y BIOCOMPATIBILIDAD</button></div>
+    <div class="row" style="padding-bottom:3px">
+      <div class="avatar" id="uIni">?</div>
+      <div style="margin-right:8px"><div id="uName" style="font-weight:600"></div><div class="note" id="uRole"></div></div>
+      <button id="btnLogout">Cerrar Sesión</button>
+    </div>
+  </nav>
+
+  <div id="serialWarn" class="hidden"><span id="serialWarnText"></span><button class="link" id="serialWarnClose">cerrar</button></div>
+  <div id="banner" class="hidden"><span id="bannerText"></span><button id="btnResume" style="background:#111827">Reanudar (servo a θ mín)</button></div>
+
+  <main id="live">
+    <div class="col">
+      <div class="card cv" id="scopeCard"><canvas id="scope"></canvas></div>
+      <div class="card cv" id="plotCard"><canvas id="plot"></canvas></div>
+    </div>
+    <div class="col">
+      <div class="card cv" id="twinCard">
+        <canvas id="twin" title="Rueda: zoom · Arrastrar: mover · Doble clic: restablecer"></canvas>
+        <div id="overlay" class="hidden">
+          <b id="ovTitle" style="font-size:15px"></b>
+          <div id="ovText" style="margin-top:5px;white-space:pre-line"></div>
+          <div id="ovDelta" class="mono" style="font-size:18px;color:var(--cyan)"></div>
+          <div id="ovAlert" style="color:var(--amber);font-weight:700;font-size:12px"></div>
+          <div class="btns" id="ovRoute">
+            <button data-key="Z">−10°</button><button data-key="z">−2°</button><button data-key="a">+2°</button><button data-key="A">+10°</button>
+            <button class="primary" data-key="g">Guardar punto (g)</button><button data-key="q">Cancelar (q)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col" id="right">
+      <div id="rscroll">
+        <div class="card between" style="border:2px solid var(--state);padding:6px 10px">
+          <b id="stateText" style="font-size:19px;color:var(--state)">SIN CONEXIÓN</b><span class="cap" id="modeText"></span>
+        </div>
+        <div class="card hidden" id="simPanel" style="border-color:var(--pink);padding:6px">
+          <button id="btnSpasm" style="width:100%;background:#831843;border-color:var(--pink)">⚡ Simular espasmo / señal anormal</button>
+        </div>
+        <div class="kpis">
+          <div class="card kpi"><div class="cap">Repeticiones</div><div class="v mono" id="kReps">0</div><div class="note" id="kRepsNote">ciclos completos</div></div>
+          <div class="card kpi"><div class="cap">Latencia detección</div><div class="v mono" id="kLat">—</div><span class="badge" id="kLatBadge">META ≤ 300 ms</span><div class="note" id="kLatNote">medido + 71 ms de filtrado</div></div>
+          <div class="card kpi"><div class="cap">Sostenido actual/último</div><div class="v mono" id="kSus" style="font-size:19px">0.0/0.0 s</div><div class="note" id="kSusTot">total 0.0 s</div></div>
+          <div class="card kpi"><div class="cap">Índice de fatiga</div><div class="v mono" id="kFat">—</div><div class="note" id="kFatNote">caída de n_sost · suelta bajo 0.40</div></div>
+        </div>
+        <div class="card">
+          <div class="cap" style="margin-bottom:3px">Seguridad · controles de riesgo (ref. ISO 14971)</div>
+          <div class="chk"><span>Watchdog ADC &lt; 200 ms</span><b id="cWd">—</b></div>
+          <div class="chk"><span>Señal &lt; 4× contracción calibrada</span><b id="cSig">—</b></div>
+          <div class="chk"><span id="cFlexLabel">Límite de flexión continua</span><b id="cFlex">—</b></div>
+          <div class="chk"><span>Sensor sin saturación</span><b id="cSat">—</b></div>
+          <div class="note" id="cCount">Paros: 0 · cortes por límite: 0</div>
+        </div>
+        <div class="card">
+          <div class="cap" style="margin-bottom:4px">Consola de control · modo</div>
+          <fieldset id="console" style="border:0">
+            <div class="seg"><button data-mode="0">ASISTIDO</button><button data-mode="1">PROPORCIONAL</button><button data-mode="2">ESCALONADO</button><button data-mode="3">MANUAL</button></div>
+            <div class="note" id="limitNote" style="margin-top:3px"></div>
+            <div id="manualBox" class="hidden" style="border:1px solid var(--yellow,#FACC15);border-radius:8px;padding:6px 8px;margin-top:5px">
+              <div class="sl" style="margin-top:0"><div class="between"><span><b>Posición Manual MCP</b></span><b class="mono" id="vMan" style="font-size:17px">0°</b></div>
+                <div class="row"><button data-nudge="man:-1">−1°</button><input type="range" id="man" min="0" max="75" step="1" value="0"><button data-nudge="man:1">+1°</button></div></div>
+              <div class="note" id="manNote">El servo sigue el deslizador. No supera θ máx. Tras 60 s flexionado sin cambios vuelve a θ mín.</div>
+            </div>
+            <div class="sl"><div class="between"><span>Velocidad del Servo</span><b class="mono" id="vVel">100 %</b></div>
+              <div class="row"><button data-nudge="vel:-10">−10</button><input type="range" id="vel" min="20" max="150" step="1" value="100"><button data-nudge="vel:10">+10</button></div></div>
+            <div class="omegas">
+              <div><span class="note">ω MCP</span><b class="mono" id="wMcp">—</b></div>
+              <div><span class="note">ω IFP ≈ 1,22·ω</span><b class="mono" id="wIfp" style="color:var(--cyan)">—</b></div>
+              <div><span class="note">ω IFD ≈ 0,88·ω</span><b class="mono" id="wIfd" style="color:var(--green)">—</b></div>
+            </div>
+            <div class="note" id="capNote"></div>
+            <div id="stair" class="hidden">
+              <div class="sl"><div class="between"><span>Incremento por escalón (Δθ)</span><b class="mono" id="vStep">4°</b></div>
+                <div class="row"><button data-nudge="step:-1">−</button><input type="range" id="step" min="2" max="15" step="1" value="4"><button data-nudge="step:1">+</button></div></div>
+              <div class="sl"><div class="between"><span>Pausa entre escalones (Δt)</span><b class="mono" id="vPause">3.5 s</b></div>
+                <div class="row"><button data-nudge="pause:-0.5">−</button><input type="range" id="pause" min="1" max="8" step="0.5" value="3.5"><button data-nudge="pause:0.5">+</button></div></div>
+              <div class="note" id="stairNote"></div>
+            </div>
+            <div class="sl"><div class="between"><span>Ángulo inicial θ mín</span><b class="mono" id="vMin">0°</b></div>
+              <div class="row"><button data-nudge="tmin:-5">−5°</button><input type="range" id="tmin" min="0" max="70" step="5" value="0"><button data-nudge="tmin:5">+5°</button></div></div>
+            <div class="sl"><div class="between"><span>Ángulo máximo θ máx</span><b class="mono" id="vMax">75°</b></div>
+              <div class="row"><button data-nudge="tmax:-5">−5°</button><input type="range" id="tmax" min="5" max="75" step="5" value="75"><button data-nudge="tmax:5">+5°</button></div></div>
+            <div class="note" id="rangeNote"></div>
+            <div class="sl"><div class="between"><span>Umbral U_on (menor = más sensible)</span><b class="mono" id="vThr">10 %</b></div>
+              <div class="row"><button data-nudge="thr:-2">−2%</button><input type="range" id="thr" min="3" max="50" step="1" value="10"><button data-nudge="thr:2">+2%</button></div></div>
+            <div class="grid2">
+              <button id="btnCal">Calibración completa (C)</button><button id="btnFix">Calibración fija (F)</button>
+              <button id="btnRoute">Modo Recorrido (R)</button><button id="btnDemo">Demostración (S)</button>
+              <button id="btnInfo" style="grid-column:span 2">Leer ajustes guardados</button>
+            </div>
+            <div class="note" id="infoText" style="margin-top:4px">Calibración: sin datos</div>
+          </fieldset>
+        </div>
+        <div class="card">
+          <div class="cap" style="margin-bottom:4px">Opciones rápidas · paciente</div>
+          <div class="row"><input id="qSearch" placeholder="Buscar código o nombre"><button class="primary" id="qNew">+ Nuevo Paciente</button></div>
+          <div id="qList" style="max-height:84px;overflow:auto;margin-top:3px"></div>
+          <div id="qActive" style="font-weight:600;font-size:11.5px;margin:4px 0"></div>
+          <div class="note">Nota médica / observación</div><textarea id="qNote" rows="2"></textarea>
+          <div class="row" style="margin-top:6px;align-items:flex-end">
+            <div style="width:96px"><div class="note">Dolor EVA (0–10)</div><select id="qEva"></select></div>
+            <div style="width:82px"><div class="note">Meta de rep.</div><input id="qGoal" type="number" min="1" max="200" value="10"></div>
+            <button class="save" id="qSave" style="flex:1">GUARDAR SESIÓN</button>
+          </div>
+          <button class="primary" id="qFeedback" style="width:100%;margin-top:5px">Feedback Clínico Post-Sesión</button>
+          <div id="qSug" style="margin-top:6px"></div>
+          <div class="cap" style="margin:10px 0 2px">Sesiones de hoy</div><div id="today"></div>
+        </div>
+        <div class="card">
+          <div class="between"><span style="font-size:11.5px">Resistencia articular supuesta</span><b class="mono" id="vTorque">0.10 N·m</b></div>
+          <div class="row"><input type="range" id="torque" min="0.02" max="0.30" step="0.01" value="0.10"></div>
+          <div class="note">Solo alimenta la estimación de torque; no se envía a la órtesis.</div>
+        </div>
+      </div>
+      <div class="card" id="logCard">
+        <div class="cap">Eventos y seguridad</div>
+        <div id="log"></div>
+        <button class="primary" id="btnExport">Exportar sesión (CSV + resumen ABET)</button>
+      </div>
+    </div>
+  </main>
+
+  <main id="patients" class="hidden">
+    <div class="card col">
+      <div class="cap">Pacientes</div>
+      <input id="pSearch" placeholder="Buscar por código o nombre">
+      <button class="primary" id="pNew">+ Nuevo paciente</button>
+      <div id="plist"></div>
+      <div style="border-top:1px solid var(--line);padding-top:7px">
+        <div class="cap">Ficha clínica</div>
+        <div class="tag hidden" id="fExample" style="color:var(--pink)">EJEMPLO DE PROTOCOLO SIMULADO: datos ficticios</div>
+        <div class="row"><div style="width:90px"><div class="note">Código</div><input id="fCode" readonly></div><div style="flex:1"><div class="note">Nombre</div><input id="fName"></div></div>
+        <div class="row"><div style="width:90px"><div class="note">Edad</div><input id="fAge" maxlength="3"></div><div style="flex:1"><div class="note">Fase del ACV</div><select id="fPhase"><option>Aguda</option><option>Subaguda</option><option>Crónica</option></select></div></div>
+        <div class="note">Diagnóstico</div><textarea id="fDiag" rows="3"></textarea>
+        <div class="note" id="fStatus" style="min-height:14px"></div>
+        <button class="save" id="fSave" style="width:100%">Guardar cambios</button>
+      </div>
+    </div>
+    <div class="card col" id="sCard">
+      <div class="between" style="flex-wrap:wrap">
+        <div class="cap" id="sTitle">Sesiones del paciente</div>
+        <div class="row" style="flex-wrap:wrap">
+          <button id="patCsv">CSV del paciente</button><button id="histCsv">Historial CSV</button><button id="histJson">Respaldo JSON</button><button id="histImport">Importar JSON</button>
+          <input type="file" id="importFile" accept=".json" class="hidden">
+        </div>
+      </div>
+      <div class="tablewrap"><table><thead><tr><th>FECHA</th><th>MODO</th><th>RANGO θ</th><th>VEL.</th><th>REP.</th><th>CUMPL.</th><th>SOST. (s)</th><th>FATIGA</th><th>BASAL µr</th><th>DOLOR</th><th>ESPAST.</th><th>ORIGEN</th><th>COMENTARIOS Y NOTAS</th></tr></thead><tbody id="sRows"></tbody></table></div>
+      <div class="note">Clic en una sesión para ver el resumen y editar el feedback o la nota. Los datos viven en este navegador: haz respaldos.</div>
+      <div id="sugBox"></div>
+    </div>
+    <div class="col" id="pside">
+      <div class="card chartcard cv" style="border-color:var(--line)"><canvas id="chC"></canvas></div>
+      <div class="card chartcard cv" style="border-color:var(--line)"><canvas id="chD"></canvas></div>
+      <div class="card chartcard cv" style="border-color:var(--line)"><canvas id="chA"></canvas></div>
+      <div class="card chartcard cv" style="border-color:var(--line)"><canvas id="chB"></canvas></div>
+    </div>
+  </main>
+
+  <main id="norms" class="hidden">
+    <div class="card ethic" style="font-size:12px">Ficha técnica de <b>referencia de diseño</b>. El prototipo <b>no está certificado</b> ni ha sido auditado frente a estas normas: la tabla indica qué se aplicó y qué faltaría para declarar cumplimiento. Verifica cada edición vigente antes de citarla como requisito.</div>
+    <div class="card">
+      <h2>Estándares y protocolos aplicados al diseño</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th style="width:16%">NORMA</th><th style="width:20%">QUÉ REGULA</th><th style="width:34%">APLICACIÓN EN EL PROTOTIPO</th><th>PENDIENTE PARA CUMPLIMIENTO</th></tr></thead>
+        <tbody>
+          <tr><td><b>ISO 14971</b></td><td>Gestión de riesgos de dispositivos médicos.</td><td>Paro por BOOT, tecla X y botón rojo; paro por señal anormal (&gt; 4× la contracción calibrada, 300 ms); vigilancia del muestreo (200 ms); límites de flexión continua; límites θ mín–θ máx; en paro el servo deja de recibir pulsos.</td><td>Plan y archivo de gestión de riesgos, estimación de severidad y probabilidad, verificación de cada control y evaluación del riesgo residual.</td></tr>
+          <tr><td><b>ISO 22523:2006</b></td><td>Prótesis y órtesis externas: requisitos y métodos de ensayo.</td><td>Mecanismo externo de 1 GDL con recorrido acotado, sujeciones removibles y actuador separado del dedo.</td><td>Ensayos de resistencia y fatiga, revisión de bordes y puntos de atrapamiento, etiquetado e instrucciones de uso.</td></tr>
+          <tr><td><b>ISO 13485:2016</b></td><td>Sistema de gestión de la calidad para dispositivos médicos.</td><td>Versiones de firmware identificadas, respaldo de versiones anteriores, registro de sesiones y de eventos exportable.</td><td>Sistema de calidad documentado, control de diseño y de cambios, trazabilidad de componentes y auditoría por un organismo.</td></tr>
+          <tr><td><b>ISO 10993-1:2018</b></td><td>Evaluación biológica: principios dentro de la gestión de riesgos.</td><td>Selección de TPU (zonas en contacto) y ABS (estructura) de grado médico, resistentes al sudor y al contacto prolongado con piel intacta.</td><td>Certificado del proveedor para el lote usado y evaluación de la pieza impresa terminada (citotoxicidad, sensibilización, irritación). El nombre del material por sí solo no demuestra biocompatibilidad.</td></tr>
+          <tr><td><b>IEC 60601-1</b></td><td>Seguridad básica y funcionamiento esencial de equipos electromédicos.</td><td>Alimentación por batería o power bank de 5 V, sin conexión a la red eléctrica mientras la órtesis esté en el paciente.</td><td>Ensayos de corrientes de fuga, aislamiento, temperatura y compatibilidad electromagnética (IEC 60601-1-2). <b>Si se conecta USB a una laptop, esta debe funcionar con batería, desenchufada</b>, o usarse un aislador USB.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Protocolo de riesgos (ref. ISO 14971)</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>PELIGRO</th><th>CONTROL IMPLEMENTADO</th><th>VERIFICACIÓN ANTES DE USAR</th></tr></thead>
+        <tbody>
+          <tr><td>Movimiento no deseado</td><td>Botón BOOT (paro físico), tecla X / Esc y botón de paro.</td><td>Provocar un paro y comprobar que el servo queda sin fuerza.</td></tr>
+          <tr><td>Señal anómala o electrodo suelto</td><td>Paro si la envolvente supera 4× la contracción calibrada; sin movimiento si el sensor se satura.</td><td>Calibrar y revisar los electrodos en cada sesión.</td></tr>
+          <tr><td>Programa o muestreo detenido</td><td>Vigilancia: paro si no llegan muestras durante 200 ms.</td><td>Revisar el registro de eventos.</td></tr>
+          <tr><td>Flexión sostenida excesiva</td><td>15 s en ASISTIDO y PROPORCIONAL; 60 s en ESCALONADO y MANUAL.</td><td>Mantener la contracción y observar el retorno.</td></tr>
+          <tr><td>Rango o fuerza excesivos</td><td>θ máx ajustable; el modo MANUAL no lo supera; torque estimado comparado con 0,61 N·m (MG996R, FS 1,5).</td><td>Verificar el recorrido sin dedo después de cargar firmware o enseñar el recorrido.</td></tr>
+          <tr><td>Choque eléctrico</td><td>Alimentación de 5 V por batería o power bank.</td><td>Laptop desenchufada de la red durante el uso con paciente.</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </main>
+
+  <footer class="ethic">⚠ Prototipo académico/experimental · No constituye un dispositivo médico certificado · Los registros de ejemplo corresponden a protocolos simulados; cada sesión indica si es REAL o SIMULADA.</footer>
+</div>
+
+<div id="modal" class="hidden"><div class="card" id="modalBox"></div></div>
+
+<script>
+"use strict";
+/* ================================================================ utilidades */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nowS = () => performance.now() / 1000;
+const pad = n => String(n).padStart(2, "0");
+const stamp = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+const hhmm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const ddmm = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+const uid = () => Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+const normalize = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+const C = { bg: "#0B0F17", panel: "#131A26", line: "#1E293B", text: "#F8FAFC", muted: "#94A3B8", faint: "#475569", cyan: "#38BDF8",
+  green: "#10B981", amber: "#F59E0B", violet: "#818CF8", red: "#EF4444", yellow: "#FACC15", orange: "#FB923C", pink: "#F472B6" };
+const STATE_NAME = ["REPOSO", "FLEXIONANDO", "SOSTENIDO", "EXTENDIENDO", "PARO DE EMERGENCIA"];
+const STATE_COLOR = [C.cyan, C.green, C.amber, C.violet, C.red];
+const MODE_NAME = ["ASISTIDO", "PROPORCIONAL", "ESCALONADO", "MANUAL"];
+const REST = 0, FLEX = 1, HOLD = 2, EXT = 3, STOP = 4, ASSIST = 0, PROP = 1, STAIR = 2, MANUAL = 3;
+const LIMIT_S = [15, 15, 60, 60];
+const MAN_MAX = 75, K_IFP = 1.22, K_IFD = 0.88;   // acoplamiento medio de velocidades (75°: IFP 91.5°, IFD 66.2°)
+const SPAST = ["Ninguna", "Leve", "Moderada", "Alta"];
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
+
+/* ================================================================ almacenamiento */
+const Storage = {
+  memory: {}, broken: false,
+  get(key) { try { const v = localStorage.getItem(key); return v == null ? (this.memory[key] ?? null) : v; } catch { this.broken = true; return this.memory[key] ?? null; } },
+  set(key, value) { this.memory[key] = value; try { localStorage.setItem(key, value); return true; } catch { this.broken = true; return false; } }
+};
+
+/* ================================================================ usuarios (SHA-256 con sal) */
+function sha256(text) {
+  const bytes = new TextEncoder().encode(text), bits = bytes.length * 8, len = ((bytes.length + 72) >> 6) << 6;
+  const m = new Uint8Array(len); m.set(bytes); m[bytes.length] = 0x80;
+  const dv = new DataView(m.buffer); dv.setUint32(len - 4, bits >>> 0); dv.setUint32(len - 8, Math.floor(bits / 4294967296));
+  const K = [], H = [];
+  for (let n = 2, c = 0; c < 64; n++) { let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break; }
+    if (p) { if (c < 8) H[c] = (Math.sqrt(n) % 1 * 4294967296) | 0; K[c++] = (Math.cbrt(n) % 1 * 4294967296) | 0; } }
+  const w = new Int32Array(64), r = (x, n) => (x >>> n) | (x << (32 - n));
+  for (let o = 0; o < len; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10))) | 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+      const t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    [a, b, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) | 0);
+  }
+  return H.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+}
+const Users = {
+  KEY: "neurohand.usuarios.v1", list: [],
+  hash(pass, salt) { let h = salt + ":" + pass; for (let i = 0; i < 1500; i++) h = sha256(salt + h); return h; },
+  make(user, name, role, pass) { const salt = uid(); return { Usuario: user, Nombre: name, Rol: role, Salt: salt, Hash: this.hash(pass, salt) }; },
+  load() {
+    try { this.list = JSON.parse(Storage.get(this.KEY)) || []; } catch { this.list = []; }
+    if (!Array.isArray(this.list) || !this.list.length) { this.list = [this.make("admin", "Administrador", "Administrador", "abet2026"), this.make("terapeuta", "Terapeuta", "Terapeuta", "1234")]; this.save(); }
+  },
+  save() { Storage.set(this.KEY, JSON.stringify(this.list)); },
+  auth(user, pass) { const u = this.list.find(x => x.Usuario.toLowerCase() === user.trim().toLowerCase());
+    return u && this.hash(pass, u.Salt) === u.Hash ? { user: u.Usuario, name: u.Nombre, role: u.Rol } : null; },
+  create(user, name, pass) {
+    user = user.trim(); name = name.trim();
+    if (!/^[\p{L}\p{N}._-]{3,}$/u.test(user)) return "El usuario necesita al menos 3 caracteres (letras, números, . _ -).";
+    if (!name) return "Escribe el nombre del especialista.";
+    if (pass.length < 4) return "La contraseña necesita al menos 4 caracteres.";
+    if (this.list.some(x => x.Usuario.toLowerCase() === user.toLowerCase())) return "Ese usuario ya existe.";
+    this.list.push(this.make(user, name, "Terapeuta", pass)); this.save(); return null;
+  }
+};
+
+/* ================================================================ historial clínico (mismo formato que la app de escritorio) */
+const EXAMPLE = "[EJEMPLO PROTOCOLO SIMULADO]";
+const Store = {
+  KEY: "neurohand.historial.v1", data: { Pacientes: [], Sesiones: [] }, warning: null,
+  load() {
+    const raw = Storage.get(this.KEY);
+    if (raw == null) { this.data = this.seed(); this.save(); return; }
+    try { const d = JSON.parse(raw); if (!this.valid(d)) throw new Error(); this.data = d; }
+    catch { Storage.set(this.KEY + ".danado_" + Date.now(), raw); this.data = { Pacientes: [], Sesiones: [] }; this.warning = "El historial guardado estaba dañado; se conservó una copia y se empezó vacío."; }
+  },
+  valid(d) { return d && Array.isArray(d.Pacientes) && Array.isArray(d.Sesiones) && d.Pacientes.every(p => p && p.Id && typeof p.Nombre === "string") && d.Sesiones.every(s => s && s.Id && s.IdPaciente && s.FechaHora); },
+  save() { if (!Storage.set(this.KEY, JSON.stringify(this.data))) toast("No se pudo escribir en el almacenamiento del navegador: los cambios se perderán al cerrar.", C.red); },
+  addPatient(name, age, phase, diag) {
+    let next = 1; for (const p of this.data.Pacientes) { const m = /^PAC-(\d+)$/.exec(p.Codigo); if (m) next = Math.max(next, +m[1] + 1); }
+    const p = { Id: uid(), Codigo: "PAC-" + pad(next), Nombre: name.trim(), Edad: age, FaseAcv: phase, Diagnostico: diag.trim(), EsEjemploSimulado: false };
+    this.data.Pacientes.push(p); this.save(); return p;
+  },
+  patient(id) { return this.data.Pacientes.find(p => p.Id === id) || null; },
+  search(t) { const k = normalize(t); return k ? this.data.Pacientes.filter(p => normalize(p.Codigo).includes(k) || normalize(p.Nombre).includes(k)) : this.data.Pacientes; },
+  sessionsOf(id) { return this.data.Sesiones.filter(s => s.IdPaciente === id).sort((a, b) => new Date(a.FechaHora) - new Date(b.FechaHora)); },
+  today() { const d = new Date().toDateString(); return this.data.Sesiones.filter(s => new Date(s.FechaHora).toDateString() === d).sort((a, b) => new Date(b.FechaHora) - new Date(a.FechaHora)); },
+  seed() {
+    const warn = "Datos ficticios de demostración: el prototipo es académico y no clínico.";
+    const a = { Id: uid(), Codigo: "PAC-01", Nombre: EXAMPLE + " Paciente A", Edad: 58, FaseAcv: "Crónica", Diagnostico: "ACV isquémico crónico con paresia de flexores del índice derecho. " + warn, EsEjemploSimulado: true };
+    const b = { Id: uid(), Codigo: "PAC-02", Nombre: EXAMPLE + " Paciente B", Edad: 64, FaseAcv: "Subaguda", Diagnostico: "ACV subagudo con rigidez de la articulación MCP. " + warn, EsEjemploSimulado: true };
+    const s = (p, ago, h, m, mode, min, max, reps, sus, base, lat, fat, eva, notes) => { const d = new Date(); d.setDate(d.getDate() - ago); d.setHours(h, m, 0, 0);
+      return { Id: uid(), IdPaciente: p.Id, FechaHora: stamp(d), Terapeuta: "Protocolo simulado", Modo: mode, ThetaMinGrados: min, ThetaMaxGrados: max, PasoEscalonGrados: 4, PausaEscalonSeg: 3.5,
+        VelocidadPct: max >= 45 ? 90 : 80, MetaRepeticiones: 12, Espasticidad: eva >= 4 ? "Moderada" : "Leve", ComentariosPaciente: "[SIMULADO] " + (eva >= 4 ? "Algo de molestia al final del recorrido." : "Me sentí cómodo."),
+        Repeticiones: reps, TiempoSostenidoMedioSeg: sus, BasalMuR: base, LatenciaMediaMs: lat, FatigaPct: fat, DolorEva: eva, EsSimulada: true, NotasClinicas: "[SIMULADO] " + notes }; };
+    return { Pacientes: [a, b], Sesiones: [
+      s(a, 21, 10, 0, "ASISTIDO", 0, 35, 8, 2.1, 82, 118, 38, 4, "Primera sesión: arco corto, fatiga a la 6.ª repetición."),
+      s(a, 14, 10, 15, "ASISTIDO", 0, 45, 10, 2.9, 80, 112, 31, 3, "Mejora el tiempo sostenido; tolera un arco mayor."),
+      s(a, 7, 10, 30, "ASISTIDO", 0, 55, 12, 3.6, 81, 109, 24, 2, "Contracción más estable; sin dolor al final del recorrido."),
+      s(b, 10, 9, 30, "ASISTIDO", 10, 30, 6, 1.8, 79, 121, 41, 5, "Rigidez matinal marcada; se trabaja un sub-rango."),
+      s(b, 3, 9, 45, "ESCALONADO", 5, 40, 9, 2.4, 80, 114, 35, 3, "Disminuye la rigidez; se amplía el rango con escalones.")] };
+  }
+};
+
+/* ================================================================ cinemática: mecanismo de 6 barras, 1 GDL */
+const K = (() => {
+  const dir = d => ({ x: Math.cos(d * Math.PI / 180), y: Math.sin(d * Math.PI / 180) });
+  const add = (a, b) => ({ x: a.x + b.x, y: a.y + b.y }), sub = (a, b) => ({ x: a.x - b.x, y: a.y - b.y }), mul = (a, k) => ({ x: a.x * k, y: a.y * k });
+  const len = a => Math.hypot(a.x, a.y), dist = (a, b) => len(sub(a, b)), lerp = (a, b, t) => add(a, mul(sub(b, a), t));
+  const MP = 45, PQ = 25, QT = 20, O = { x: -40, y: 26 }, OA = 16, CRANK = 95, RC = 9.5, AC = 260, RD = 8, AD = 145, RE = 10, AE = 262, RF = 13, AF = 169;
+  const Cp = mul(dir(AC), RC);
+  const CD = len(sub(add({ x: MP, y: 0 }, mul(dir(AD), RD)), Cp));                    // 42.45 mm
+  const EF = len(sub(add({ x: PQ, y: 0 }, mul(dir(AF), RF)), mul(dir(AE), RE)));      // 18.42 mm
+  const AB = len(O), DESIGN = 75, STALL = 0.92, SAFE = 0.92 / 1.5;
+  function intersect(c0, r0, c1, r1) {
+    const delta = sub(c1, c0), d = len(delta), along = (r0 * r0 - r1 * r1 + d * d) / (2 * d), h2 = r0 * r0 - along * along, h = Math.sqrt(Math.max(0, h2));
+    const u = mul(delta, 1 / d), n = { x: -u.y, y: u.x };
+    return { p: add(add(c0, mul(u, along)), mul(n, h)), ok: h2 >= -1e-6 };
+  }
+  const heading = v => Math.atan2(v.y, v.x) * 180 / Math.PI;
+  const wrap = d => { while (d > 180) d -= 360; while (d <= -180) d += 360; return d; };
+  const angle = (v, p1, p2) => { const a = sub(p1, v), b = sub(p2, v); return Math.acos(clamp((a.x * b.x + a.y * b.y) / (len(a) * len(b)), -1, 1)) * 180 / Math.PI; };
+  function solve(theta) {
+    const t = clamp(theta, -5, 120), M = { x: 0, y: 0 };      // hasta 120: el firmware v5.7 conserva el recorrido de v5.5
+    const crank = mul(dir(CRANK - t), OA), A = add(O, crank), B = add(M, crank);
+    const P = mul(dir(-t), MP);
+    const l2 = intersect(Cp, CD, P, RD), D = l2.p, ifp = wrap(AD - t - heading(sub(D, P)));
+    const Q = add(P, mul(dir(-(t + ifp)), PQ)), E = add(P, mul(dir(AE - t), RE));
+    const l3 = intersect(E, EF, Q, RF), F = l3.p, ifd = wrap(AF - t - ifp - heading(sub(F, Q)));
+    const tip = add(Q, mul(dir(-(t + ifp + ifd)), QT));
+    const muB = angle(B, A, M), muD = angle(D, Cp, P), muF = angle(F, E, Q), fold = m => Math.min(m, 180 - m);
+    return { mcp: t, ifp, ifd, O, A, B, M, P, Q, tip, C: Cp, D, E, F, muB, muD, muF, worst: Math.min(fold(muB), fold(muD), fold(muF)), closed: l2.ok && l3.ok };
+  }
+  const ratios = t => { const lo = Math.max(0, t - .25), hi = lo + .5, a = solve(lo), b = solve(hi); return [(b.ifp - a.ifp) / (hi - lo), (b.ifd - a.ifd) / (hi - lo)]; };
+  const torque = (t, joint) => { const [a, b] = ratios(t); return joint * (1 + a + b); };
+  const minJerk = (a, b, tau) => { const s = clamp(tau, 0, 1); return a + (b - a) * s * s * s * (10 - 15 * s + 6 * s * s); };
+  const minJerkV = (a, b, tau, sec) => (tau <= 0 || tau >= 1 || sec <= 0) ? 0 : (b - a) * 30 * tau * tau * (1 - 2 * tau + tau * tau) / sec;
+  const path = Array.from({ length: 301 }, (_, i) => solve(i * .25).tip);
+  // 16 registros del índice sano (Bataller et al. 2016, Tabla 2: ángulos), reconstruidos con falanges 45/25/20
+  const healthy = [[-2.2, -9.6, -6.9], [-9.7, -30.2, -39.7], [-12.9, -37.5, -48.8], [-17.3, -46.1, -62.2], [-20, -51.8, -70.4], [-22.4, -65.5, -90.6], [-26.1, -73.7, -103.2], [-29.6, -87.4, -122],
+    [-31.8, -103.3, -148.4], [-34.5, -111.6, -160.4], [-36.4, -121.5, -175.5], [-38.4, -128.5, -186.2], [-40.4, -136, -194.2], [-42.6, -141.6, -202.7], [-46.9, -151.6, -213.5], [-50.7, -159.9, -221.5]]
+    .map((a, i) => ({ i: i + 1, mcpF: -a[0], tip: add(add(mul(dir(a[0]), MP), mul(dir(a[1]), PQ)), mul(dir(a[2]), QT)) }));
+  const matches = healthy.map(r => { let best = 1e9, th = 0; for (let k = 0; k <= 150; k++) { const d = dist(r.tip, solve(k * .5).tip); if (d < best) { best = d; th = k * .5; } } return { r, d: best, th }; });
+  const early = matches.filter(m => m.r.mcpF <= 26.2);
+  const earlyMean = early.reduce((s, m) => s + m.d, 0) / early.length, earlyMax = Math.max(...early.map(m => m.d));
+  const allMean = matches.reduce((s, m) => s + m.d, 0) / 16, allMax = Math.max(...matches.map(m => m.d));
+  const byTheta = matches.slice().sort((a, b) => a.th - b.th || a.r.i - b.r.i);
+  function instantError(t) {
+    if (t < byTheta[0].th || t > byTheta[15].th) return null;
+    for (let i = 0; i < 15; i++) { const a = byTheta[i], b = byTheta[i + 1]; if (t > b.th) continue;
+      const f = b.th - a.th > 1e-9 ? (t - a.th) / (b.th - a.th) : 0, nat = lerp(a.r.tip, b.r.tip, f);
+      return { nat, error: dist(solve(t).tip, nat), record: f < .5 ? a.r.i : b.r.i }; }
+    return null;
+  }
+  function selfTest() {
+    const rows = [], check = (n, v, e, tol) => rows.push({ n, v, e, ok: Math.abs(v - e) <= tol });
+    [[0, 0, 0], [15, 18.2, 10.7], [30, 35.8, 21.6], [45, 54, 34.6], [60, 72.8, 50.3], [75, 91.5, 66.2]].forEach(([t, p, d]) => { const g = solve(t); check("IFP " + t, g.ifp, p, .1); check("IFD " + t, g.ifd, d, .1); });
+    let lo = 999, hi = 0, bar = 0; for (let t = 0; t <= 75; t += .5) { const g = solve(t); lo = Math.min(lo, g.muB, g.muD, g.muF); hi = Math.max(hi, g.muB, g.muD, g.muF);
+      bar = Math.max(bar, Math.abs(dist(g.A, g.B) - AB), Math.abs(dist(g.C, g.D) - CD), Math.abs(dist(g.E, g.F) - EF)); }
+    check("AB", AB, 47.71, .005); check("CD", CD, 42.45, .005); check("EF", EF, 18.42, .005); check("barras rígidas", bar, 0, 1e-6);
+    check("mu min", lo, 39.3, .15); check("mu max", hi, 128, .6); check("error medio 1-7", earlyMean, 2, .05); check("error max", allMax, 18.2, .15);
+    return { passed: rows.every(r => r.ok), rows };
+  }
+  return { solve, ratios, torque, minJerk, minJerkV, path, healthy, instantError, earlyMean, earlyMax, allMean, allMax, DESIGN, STALL, SAFE, dir, add, sub, mul, lerp, dist, selfTest };
+})();
+
+/* ================================================================ protocolo serie */
+const num = s => { if (s == null || String(s).trim() === "") return NaN; const v = Number(s); return Number.isFinite(v) ? v : NaN; };
+function parseLine(line) {
+  line = line.trim(); if (!line) return null;
+  if (line.startsWith("DATA,")) return parseData(line);
+  if (line.startsWith("# ")) {                               // firmware v5.7: textos y eventos llevan "# "
+    const ev = /^# EVENTO (\S+)\s*(.*)$/.exec(line);
+    return ev ? { kind: "event", fromData: true, e: { ms: null, type: ev[1], detail: ev[2] } } : { kind: "text", text: line.slice(2).trim() };
+  }
+  if (line[1] === ",") {
+    const f = line.split(",");
+    if (line[0] === "T") {                                   // firmware ortesis_v5_7 (15 campos) y v5.6 (14)
+      if (f.length !== 14 && f.length !== 15 && f.length !== 17) return null;   // 17: simulador (añade velocidad y objetivo manual)
+      const v = f.slice(1).map(num); if (v.some(Number.isNaN)) return null;
+      if (v[1] < 0 || v[1] > 4 || v[2] < 0 || v[2] > (f.length === 17 ? 3 : 2) || v[9] < -10 || v[9] > 130 || v[10] < 0 || v[10] > 130) return null;
+      return { kind: "sample", s: { ms: v[0], state: v[1] | 0, mode: v[2] | 0, na: v[3], uon: v[4], uoff: v[5], env: v[6], rest: v[7], nsost: v[8], th: v[9], tmax: v[10], hum: v[11], sat: v[12] !== 0, tmin: f.length >= 15 ? v[13] : 0, vel: f.length === 17 ? v[14] : null, man: f.length === 17 ? v[15] : null } };
+    }
+    if (line[0] === "E") return f.length >= 4 && !Number.isNaN(num(f[1])) ? { kind: "event", e: { ms: num(f[1]), type: f[2], detail: f.slice(3).join(" ") } } : null;
+    if (line[0] === "I") {
+      if (f.length !== 9 && f.length !== 12) return null;
+      const v = f.slice(1).map(num); if (v.some(Number.isNaN) || v[5] < 0 || v[5] > 3) return null;
+      return { kind: "info", i: { envRest: v[0], sd: v[1], envMax: v[2], frac: v[3], tmax: v[4], mode: v[5] | 0, openAngle: v[6], dir: v[7], tmin: v[8] ?? 0, step: v[9] ?? 4, pauseMs: v[10] ?? 3500 } };
+    }
+  }
+  return { kind: "text", text: line };
+}
+/* DATA,clave:valor. El firmware v5.7 envia cal y max: entonces na va de 0 a 1.2 y uon/uoff en ADC.
+   Sin esos campos, na/uon/uoff se interpretan en %. */
+function parseData(line) {
+  const kv = {}; for (const part of line.slice(5).split(",")) { const i = part.indexOf(":"); if (i > 0) kv[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim(); }
+  const th = num(kv.ang); if (Number.isNaN(th) || th < -10 || th > 130) return null;
+  const n = (k, d = 0) => Number.isNaN(num(kv[k])) ? d : num(kv[k]);
+  const pick = (value, names, d) => { if (value == null) return d; if (!Number.isNaN(num(value))) return clamp(num(value) | 0, 0, names.length - 1); const u = value.toUpperCase(); const i = names.findIndex(x => u.startsWith(x)); return i < 0 ? d : i; };
+  const stopped = ["1", "true", "si", "sí"].includes(String(kv.paro).toLowerCase());
+  const cal = num(kv.cal), max = num(kv.max), adc = !Number.isNaN(cal) && max > cal;
+  const pct = v => adc ? (v - cal) / (max - cal) * 100 : v;
+  return { kind: "data", s: { ms: null, state: stopped ? STOP : pick(kv.est, ["REPOSO", "FLEX", "SOST", "EXT", "PARO"], 0), mode: pick(kv.modo, ["ASIS", "PROP", "ESCAL", "MAN"], 0),
+    na: adc ? n("na") * 100 : n("na"), uon: pct(n("uon")), uoff: pct(n("uoff")), env: n("env"), rest: n("base"), nsost: null, th, tmin: n("tmin"), tmax: n("tmax", 75), hum: null, sat: false,
+    vel: Number.isNaN(num(kv.vel)) ? null : num(kv.vel), man: Number.isNaN(num(kv.man)) ? null : num(kv.man) },     // solo firmware v5.8
+    extra: { stopped, reason: kv.motivo || "sin motivo", step: n("sdeg", 4), pauseMs: n("sms", 3500), reps: Number.isNaN(num(kv.reps)) ? null : num(kv.reps), cal: adc ? cal : null, max: adc ? max : null } };
+}
+
+/* ================================================================ simulador: réplica del firmware v5.7, señal sintética */
+class Simulator {
+  constructor(emit) {
+    this.emit = emit; this.ms = 0; this.state = REST; this.mode = ASSIST; this.stopped = false; this.armed = true;
+    this.env = 80; this.noise = 0; this.envRest = 80; this.sd = 1.6; this.envMax = 115; this.restDyn = 80; this.sust = 0;
+    this.frac = .10; this.tmax = 75; this.tmin = 0; this.step = 4; this.pauseMs = 3500; this.tStair = 0;
+    this.pos = 0; this.vel = 0; this.prop = 0; this.tr = { on: false, from: 0, to: 0, start: 0, dur: 1 };
+    this.tAbove = 0; this.tBelow = 0; this.tFlex = 0; this.tAbn = -1; this.tProp = -1; this.blocked = false;
+    this.intent = 0; this.contracting = false; this.spasmUntil = -1; this.spasmReq = false; this.script = [];
+    this.calibrating = false; this.demo = false; this.demoStep = 0; this.demoUntil = 0; this.route = false; this.routeStep = 0; this.routeAng = 90; this.routeStart = 0;
+    this.last = null; this.acc = 0;
+    this.speed = 100; this.man = 0; this.tMan = 0;
+  }
+  get k() { return this.speed / 100; }
+  start() { this.emit({ kind: "text", text: "Modo simulador activo: los datos son SINTÉTICOS." }); this.event("CALIBRACION_OK", "fija (simulada)"); this.info(); }
+  advance(t) { if (this.last == null) this.last = t; this.acc += Math.min(t - this.last, .5); this.last = t; while (this.acc >= .02) { this.acc -= .02; this.tick(); } }
+  line(s) { const m = parseLine(s); if (m) this.emit(m); }
+  event(type, detail) { this.line(`E,${Math.round(this.ms)},${type},${String(detail).replace(/,/g, " ")}`); }
+  info() { this.line(`I,${this.envRest.toFixed(2)},${this.sd.toFixed(2)},${this.envMax.toFixed(2)},${this.frac.toFixed(3)},${this.tmax.toFixed(1)},${this.mode},60.0,1,${this.tmin.toFixed(1)},${this.step.toFixed(1)},${Math.round(this.pauseMs)}`); }
+  say(t) { this.emit({ kind: "text", text: t }); }
+  get range() { return Math.max(this.envMax - this.envRest, .001); }
+  get level() { return clamp((this.env - this.restDyn) / this.range, 0, 1.2); }
+  get onRaw() { return this.envRest + Math.max(2 * this.sd, this.frac * (this.envMax - this.envRest)); }
+  get on() { return (this.onRaw - this.envRest) / this.range; }
+  get off() { return .6 * this.on; }
+  spasm() { this.spasmReq = true; }
+  tick() {
+    this.ms += 20;
+    while (this.script.length && this.ms >= this.script[0].at) this.script.shift().fn();
+    this.signal(.02);
+    if (!this.route && !this.calibrating) {
+      this.abnormal(); this.drift(.02);
+      if (this.demo) this.demoAdvance();
+      else if (!this.stopped) { if (this.mode === ASSIST) this.assisted(); else if (this.mode === STAIR) this.staircase(); else if (this.mode === MANUAL) this.manual(.02); else this.proportional(.02); }
+    }
+    if (!this.route) {
+      const hum = Math.sqrt(this.env ** 2 + 150 ** 2 * (1 + .03 * Math.sin(this.ms / 700)));
+      this.line(`T,${this.ms},${this.stopped ? STOP : this.state},${this.mode},${(this.level * 100).toFixed(1)},${(this.on * 100).toFixed(1)},${(this.off * 100).toFixed(1)},${this.env.toFixed(1)},${this.restDyn.toFixed(1)},${(this.sust * 100).toFixed(1)},${this.pos.toFixed(2)},${this.tmax.toFixed(1)},${hum.toFixed(1)},0,${this.tmin.toFixed(1)},${this.speed},${this.man.toFixed(1)}`);
+    }
+  }
+  contractSeconds() { if (this.mode !== STAIR) return 4.6; const n = Math.ceil((this.tmax - this.tmin) / this.step); return clamp(n * (300 + this.pauseMs) / 1000 + 1.5, 4.6, 58); }
+  signal(dt) {
+    if (this.spasmReq) { this.spasmReq = false; this.spasmUntil = this.ms + 900; this.say("Simulador: espasmo inyectado (señal > 4×)."); }
+    const can = !this.stopped && !this.demo && !this.calibrating && !this.route, total = this.contractSeconds();
+    this.intent += dt; let drive = 0;
+    if (!can) { this.contracting = false; this.intent = 0; }
+    else if (!this.contracting) { if (this.intent >= 2.8) { this.contracting = true; this.intent = 0; } }
+    else if (this.intent >= total) { this.contracting = false; this.intent = 0; }
+    else drive = Math.min(1, this.intent / .12) * (.95 - .30 * clamp((this.intent - .9) / (total - .9), 0, 1));
+    const gauss = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    this.noise = .8 * this.noise + .6 * gauss;
+    let target = 80 + 35 * drive + this.noise * (1.2 + 2 * drive);
+    if (this.ms < this.spasmUntil) target = this.envMax * 6;
+    this.env += (1 - Math.exp(-dt / .045)) * (target - this.env);
+  }
+  abnormal() { if (this.env > this.envMax * 4) { if (this.tAbn < 0) this.tAbn = this.ms; else if (this.ms - this.tAbn > 300) this.stop("SENAL ANORMAL"); } else this.tAbn = -1; }
+  drift(dt) { if (this.env < this.restDyn) this.restDyn += .3 * (this.env - this.restDyn); else if (this.state !== FLEX && this.state !== HOLD) this.restDyn += (dt / 4) * (this.env - this.restDyn); this.restDyn = Math.max(this.restDyn, this.envRest * .5); }
+  stop(reason) { if (this.stopped) return; this.stopped = true; this.tr.on = false; this.vel = 0; this.state = REST; if (this.demo) this.demoEnd("interrumpida"); this.say(`!!! PARO: ${reason}. Servo sin fuerza.`); this.event("PARO", reason); }
+  resume() { if (!this.stopped) return; this.stopped = false; this.spasmUntil = -1; this.env = 80; this.pos = this.prop = this.man = this.tmin;this.vel = 0; this.state = REST; this.armed = false; this.tr.on = false; this.tAbove = this.tBelow = this.ms; this.tAbn = this.tProp = -1; this.blocked = false; this.contracting = false; this.intent = 0; this.event("REANUDAR", "servo abierto"); }
+  traj(to, dur) { this.tr = { on: true, from: this.pos, to, start: this.ms, dur: (dur != null ? Math.max(100, dur) : Math.max(150, 900 * Math.abs(to - this.pos) / (this.tmax - this.tmin))) / this.k }; }
+  move() { if (!this.tr.on) return; const t = (this.ms - this.tr.start) / this.tr.dur; if (t >= 1) { this.pos = this.tr.to; this.tr.on = false; return; } this.pos = K.minJerk(this.tr.from, this.tr.to, t); }
+  flexBegin(n) { this.state = FLEX; this.sust = n; this.tFlex = this.ms; this.traj(this.tmax); }
+  extend() { this.state = EXT; this.armed = false; this.tAbove = this.ms; this.traj(this.tmin); }
+  observe() {
+    const n = this.level; let active = n > this.on && this.env < this.envMax * 3;
+    if (this.state === FLEX || this.state === HOLD) { const tau = n > this.sust ? .3 : 1.5; this.sust += (.02 / tau) * (n - this.sust); } else this.sust = n;
+    const relaxed = n < this.off || n < this.sust * .40;
+    if (n < this.on) this.armed = true; if (!this.armed) active = false;
+    if (!active) this.tAbove = this.ms; if (!relaxed) this.tBelow = this.ms;
+    return n;
+  }
+  assisted() {
+    const n = this.observe();
+    if (this.state === REST) { if (this.ms - this.tAbove >= 40) this.flexBegin(n); }
+    else if (this.state === FLEX) { if (this.ms - this.tFlex >= 900 && this.ms - this.tBelow >= 200) this.extend(); else if (!this.tr.on) this.state = HOLD; }
+    else if (this.state === HOLD) { if (this.ms - this.tBelow >= 200) this.extend(); else if (this.ms - this.tFlex >= 15000) { this.event("LIMITE_15S", "asistido"); this.extend(); } }
+    else if (this.state === EXT) { if (this.ms - this.tAbove >= 40) this.flexBegin(n); else if (!this.tr.on) this.state = REST; }
+    this.move();
+  }
+  stairStep() { let to = this.pos + this.step; if (to > this.tmax - .05) to = this.tmax; this.traj(to, 300); }
+  staircase() {
+    const n = this.observe(), begin = () => { this.state = FLEX; this.sust = n; this.tFlex = this.ms; this.stairStep(); };
+    if (this.state === REST) { if (this.ms - this.tAbove >= 40) begin(); }
+    else if (this.state === FLEX) { if (!this.tr.on) { this.state = HOLD; this.tStair = this.ms; } }
+    else if (this.state === HOLD) {
+      if (this.ms - this.tBelow >= 200) this.extend();
+      else if (this.ms - this.tFlex >= 60000) { this.event("LIMITE_15S", "escalonado"); this.extend(); }
+      else if (this.pos < this.tmax - .05 && this.ms - this.tStair >= this.pauseMs) { this.state = FLEX; this.stairStep(); }
+    } else if (this.state === EXT) { if (this.ms - this.tAbove >= 40) begin(); else if (!this.tr.on) this.state = REST; }
+    this.move();
+  }
+  proportional(dt) {
+    let n = this.level; n = n < .1 ? 0 : Math.min(1, (n - .1) / .9);
+    if (n === 0) { this.tProp = -1; this.blocked = false; } else { if (this.tProp < 0) this.tProp = this.ms; if (!this.blocked && this.ms - this.tProp >= 15000) { this.blocked = true; this.event("LIMITE_15S", "proporcional"); } }
+    if (this.blocked) n = 0;
+    const next = this.tmin + n * (this.tmax - this.tmin); if (Math.abs(next - this.prop) >= 1.5 || n === 0 || n === 1) this.prop = next;
+    this.follow(this.prop, 150 * this.k, 800 * this.k, dt);
+    this.pos = clamp(this.pos, this.tmin, this.tmax); this.state = this.blocked ? EXT : n > 0 ? HOLD : REST; this.sust = this.level;
+  }
+  follow(target, vmax, amax, dt) {
+    const err = target - this.pos, des = clamp(err * 8, -vmax, vmax); this.vel += clamp(des - this.vel, -amax * dt, amax * dt); this.pos += this.vel * dt;
+    if (Math.abs(err) < .3 && Math.abs(this.vel) < 2) { this.pos = target; this.vel = 0; }
+  }
+  manual(dt) {
+    if (this.pos > this.tmin + .5 && this.ms - this.tMan >= 60000) { this.event("LIMITE_15S", "manual"); this.man = this.tmin; this.tMan = this.ms; }
+    const to = clamp(this.man, 0, Math.min(MAN_MAX, this.tmax));
+    this.tr.on = false; this.follow(to, 90 * this.k, 600 * this.k, dt);
+    this.state = this.vel > 1 ? FLEX : this.vel < -1 ? EXT : this.pos > this.tmin + .5 ? HOLD : REST; this.sust = this.level;
+  }
+  setManual(v) { if (this.mode !== MANUAL || this.stopped) return; this.man = clamp(v, 0, Math.min(MAN_MAX, this.tmax)); this.tMan = this.ms; }
+  setSpeed(v) { this.speed = Math.round(clamp(v, 20, 150)); this.info(); }
+  demoStart() { if (this.stopped) return this.say("Primero reanuda."); this.demo = true; this.demoStep = 0; this.tr.on = false; this.event("DEMO_INICIO", "2 ciclos"); this.demoLeg(); }
+  demoLeg() { const f = this.demoStep % 2 === 0; this.state = f ? FLEX : EXT; this.traj(f ? this.tmax : this.tmin); }
+  demoAdvance() { if (this.tr.on) { this.move(); if (!this.tr.on) { this.state = this.demoStep % 2 === 0 ? HOLD : REST; this.demoUntil = this.ms + 400; } } else if (this.ms >= this.demoUntil) { if (++this.demoStep >= 4) this.demoEnd("completa"); else this.demoLeg(); } }
+  demoEnd(d) { this.demo = false; this.state = REST; this.vel = 0; this.prop = this.tmin; this.armed = false; this.tAbove = this.tBelow = this.ms; this.event("DEMO_FIN", d); }
+  calibrate(fixed) {
+    if (this.calibrating) return; if (this.stopped) this.resume();
+    this.calibrating = true; this.state = REST; this.tr.on = false; this.pos = this.tmin; this.vel = 0;
+    this.event("CALIBRACION_INICIO", fixed ? "fija: mano quieta 3 s (simulada)" : "completa (simulada y acelerada)");
+    const at = (d, fn) => this.script.push({ at: this.ms + d, fn });
+    if (fixed) at(0, () => this.say(">>> CALIBRACIÓN FIJA: deja la mano quieta 3 s (simulado)"));
+    else { at(0, () => this.say("PREPÁRATE: electrodos puestos, brazo apoyado y relajado.")); at(2000, () => this.say(">>> 1) RELAJA la mano (simulado)")); at(5000, () => this.say(">>> 2) MUEVE el índice varias veces (simulado)")); }
+    at(fixed ? 3000 : 8000, () => { this.calibrating = false; this.restDyn = this.envRest; this.tAbove = this.tBelow = this.ms; this.event("CALIBRACION_OK", fixed ? "fija (simulada)" : "completa (simulada)"); this.info(); });
+  }
+  setMax(v) { v = clamp(v, Math.max(5, this.tmin + 5), 75); if (Math.abs(v - this.tmax) < 1e-9) return; this.tmax = v; this.man = Math.min(this.man, v); if (!this.stopped && this.mode === ASSIST && (this.state === HOLD || this.state === FLEX)) this.traj(this.tmax); if (!this.stopped && this.mode === STAIR && this.pos > this.tmax) this.traj(this.tmax, 300); }
+  setMin(v) { v = clamp(v, 0, Math.min(70, this.tmax - 5)); if (Math.abs(v - this.tmin) < 1e-9) return; this.tmin = v; if (!this.stopped && this.mode !== MANUAL && this.state === REST && !this.tr.on) this.traj(this.tmin); if (this.mode === PROP) this.prop = this.tmin; this.info(); }
+  setMode(m) { this.mode = m; this.state = REST; this.vel = 0; this.prop = this.tmin; this.man = this.tmin; this.tMan = this.ms; this.tr.on = false; this.armed = false; this.tAbove = this.tBelow = this.ms; if (this.mode !== PROP && !this.stopped && Math.abs(this.pos - this.tmin) > .5) this.traj(this.tmin); this.event("CAMBIO_MODO", MODE_NAME[m]); }
+  send(cmd) {
+    const c = cmd[0]; if (c === "?") return this.event("PONG", "0");
+    if (this.route) return this.routeCmd(c);
+    if (c === "X") return this.stop("APP");
+    if (c === "x") return this.stopped ? this.resume() : this.stop("MONITOR SERIE");
+    if (this.calibrating || this.demo) return;
+    const kv = /^(MODE|VEL|MAN):(.*)$/.exec(cmd);
+    if (kv) {
+      if (kv[1] === "MODE") { const i = MODE_NAME.indexOf(kv[2]); if (i >= 0) this.setMode(i); }
+      else { const v = num(kv[2]); if (!Number.isNaN(v)) kv[1] === "VEL" ? this.setSpeed(v) : this.setManual(v); }
+      return;
+    }
+    if (c === "c") this.calibrate(false); else if (c === "F") this.calibrate(true); else if (c === "s") this.demoStart(); else if (c === "i") this.info();
+    else if (c === "m") this.setMode(this.mode >= STAIR ? ASSIST : this.mode + 1); else if (c === "e") this.setMode(STAIR);
+    else if (c === "r") { if (this.stopped) this.resume(); this.route = true; this.routeStep = 0; this.routeAng = 90; this.event("RECORRIDO_INICIO", "paso 1: punto inicial"); this.event("RECORRIDO_ANGULO", 90); }
+    else if ("MNKWU".includes(c)) { const v = num(cmd.slice(1)); if (Number.isNaN(v)) return;
+      if (c === "M") this.setMax(v); if (c === "N") this.setMin(v); if (c === "K") { this.step = clamp(v, 1, 15); this.info(); }
+      if (c === "W") { this.pauseMs = clamp(v, 1000, 10000); this.info(); } if (c === "U" && v > 0 && v <= 1) { this.frac = clamp(v, .03, .5); this.info(); } }
+  }
+  routeCmd(c) {
+    const d = { a: 2, z: -2, A: 10, Z: -10 }[c];
+    if (d) { this.routeAng = clamp(this.routeAng + d, 0, 180); return this.event("RECORRIDO_ANGULO", this.routeAng); }
+    if (c === "g") {
+      if (this.routeStep === 0) { this.routeStart = this.routeAng; this.routeStep = 1; this.event("RECORRIDO_PASO", "paso 2: punto final"); }
+      else if (Math.abs(this.routeAng - this.routeStart) < 5) this.say("El final está muy cerca del inicio (mínimo 5 grados).");
+      else { this.route = false; this.tmax = clamp(Math.abs(this.routeAng - this.routeStart), Math.max(5, this.tmin + 5), 75); this.pos = this.tmin; this.state = REST; this.event("RECORRIDO_GUARDADO", `rango ${this.tmax} (simulado)`); this.info(); }
+    } else if (c === "q" || c === "x" || c === "X") { this.route = false; this.event("RECORRIDO_CANCELADO", "por comando"); if (c !== "q") this.stop("APP"); }
+  }
+}
+
+/* ================================================================ USB: Web Serial a 115200 */
+class SerialLink {
+  constructor(emit, onClose) { this.emit = emit; this.onClose = onClose; this.port = null; this.writer = null; this.reader = null; this.open = false; this.chain = Promise.resolve(); }
+  static problem() {
+    if (!("serial" in navigator)) return window.isSecureContext ? "Este navegador no ofrece Web Serial. Usa Google Chrome o Microsoft Edge de escritorio. El Modo Simulador funciona igual."
+      : "Web Serial está bloqueado en este contexto. Abre el archivo descargado directamente en Chrome o Edge. El Modo Simulador funciona igual.";
+    return null;
+  }
+  async connect() {
+    this.port = await navigator.serial.requestPort();
+    await this.port.open({ baudRate: 115200, bufferSize: 16384 });
+    try { await this.port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch { /* algunos adaptadores no lo permiten */ }
+    this.writer = this.port.writable.getWriter(); this.open = true; this.readLoop();
+  }
+  label() { const i = this.port?.getInfo?.() || {}; return i.usbVendorId ? `USB ${i.usbVendorId.toString(16).padStart(4, "0")}:${(i.usbProductId || 0).toString(16).padStart(4, "0")}` : "puerto serie"; }
+  async readLoop() {
+    const decoder = new TextDecoder(); let buffer = "";
+    try {
+      while (this.open && this.port.readable) {
+        this.reader = this.port.readable.getReader();
+        try {
+          for (;;) {
+            const { value, done } = await this.reader.read(); if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            let i; while ((i = buffer.indexOf("\n")) >= 0) { const line = buffer.slice(0, i); buffer = buffer.slice(i + 1); try { const m = parseLine(line); if (m) this.emit(m); } catch (e) { console.error(e); } }
+            if (buffer.length > 2048) buffer = "";
+          }
+        } finally { this.reader.releaseLock(); }
+      }
+    } catch (e) { if (this.open) this.emit({ kind: "text", text: "Enlace serie interrumpido: " + e.message }); }
+    if (this.open) { await this.close(); this.onClose(); }
+  }
+  send(cmd) { if (!this.open || !this.writer) return false; const data = new TextEncoder().encode(cmd); this.writer.write(data).catch(e => this.emit({ kind: "text", text: "Error de escritura: " + e.message })); return true; }
+  async hardReset() {  // pulso EN del circuito de autoprogramación: el firmware arranca y ejecuta la calibración fija
+    await this.port.setSignals({ dataTerminalReady: false, requestToSend: true }); await new Promise(r => setTimeout(r, 120)); await this.port.setSignals({ requestToSend: false });
+  }
+  async close() {
+    this.open = false;
+    try { await this.reader?.cancel(); } catch {} try { await this.writer?.ready; this.writer?.releaseLock(); } catch {}
+    await new Promise(r => setTimeout(r, 40)); try { await this.port?.close(); } catch {}
+  }
+}
+
+/* ================================================================ registro de sesión y KPI */
+class Recorder {
+  constructor() { this.reset("", false); }
+  reset(source, simulated) {
+    Object.assign(this, { source, simulated, started: new Date(), samples: [], events: [], latencies: [], moveErrors: [], seg: 0, info: null, move: null, unsaved: false,
+      reps: 0, susCount: 0, susTotal: 0, susNow: 0, susLast: 0, susMax: 0, fatigue: null, fatigueMax: null, flexed: 0, demo: false, calibStart: -1,
+      stops: 0, limits: 0, calibFails: 0, stopReason: "", errSum: 0, errN: 0, thMax: 0, deviceReps: null });
+    this.cycle();
+  }
+  cycle() { this.phase = 0; this.cross = null; this.susNow = 0; this.peak = 0; this.flexStart = 0; this.susStart = 0; }
+  get last() { return this.samples.length ? this.samples[this.samples.length - 1] : null; }
+  get calibrating() { return this.calibStart >= 0; }
+  addEvent(e) {
+    this.events.push({ time: new Date(), ...e }); this.unsaved = true;
+    if (e.type === "PARO") { this.stops++; this.stopReason = e.detail; this.demo = false; this.cycle(); }
+    else if (e.type.startsWith("LIMITE")) this.limits++;
+    else if (e.type === "DEMO_INICIO") { this.demo = true; this.cycle(); }
+    else if (e.type === "DEMO_FIN" || e.type === "CAMBIO_MODO") { this.demo = false; this.cycle(); }
+    else if (e.type === "CALIBRACION_INICIO") { this.calibStart = e.ms; this.demo = false; this.cycle(); }
+    else if (e.type === "CALIBRACION_OK") this.calibStart = -1;
+    else if (e.type === "CALIBRACION_FAIL") { this.calibStart = -1; this.calibFails++; }
+  }
+  add(s) {
+    if (this.samples.length > this.seg && s.ms < this.last.ms) { this.seg = this.samples.length; this.cycle(); this.demo = false; this.calibStart = -1; this.move = null; }
+    const prev = this.samples.length > this.seg ? this.last : null;
+    s.wall = new Date(); this.samples.push(s); this.unsaved = true;
+    if (this.samples.length > 800000) { this.samples.splice(0, 100000); this.seg = Math.max(0, this.seg - 100000); }
+    if (this.calibrating && s.ms - this.calibStart > 60000) this.calibStart = -1;
+    const dt = prev && s.ms - prev.ms > 0 && s.ms - prev.ms < 200 ? s.ms - prev.ms : 0, changed = !!prev && prev.state !== s.state;
+    this.capture(s, prev, changed);
+    if (this.demo || this.calibrating) { this.flexed = 0; return; }
+    this.thMax = Math.max(this.thMax, s.th);
+    if (s.state >= FLEX && s.state <= EXT) { const e = K.instantError(s.th); if (e) { this.errSum += e.error; this.errN++; } }
+    if (s.mode === PROP) { this.flexed = s.na > 10 && s.state === HOLD ? this.flexed + dt : 0; return; }
+    if (s.mode === MANUAL) { this.flexed = s.th > s.tmin + .5 && prev && prev.man === s.man ? this.flexed + dt : 0; this.phase = 0; return; }
+    if (changed && s.state === FLEX && this.cross != null && s.ms - this.cross < 1000) this.latencies.push(s.ms - this.cross);
+    if (s.state === REST || s.state === EXT) { if (s.na <= s.uon) this.cross = null; else if (prev && prev.na <= prev.uon) this.cross = prev.ms; } else this.cross = null;
+    if (changed) {
+      if (prev.state === HOLD) { this.susLast = this.susNow; if (this.phase === 2) this.susCount++; if (s.state === EXT && this.phase === 2) this.reps++; this.phase = 0; }
+      if (s.state === FLEX) { this.phase = 1; if (prev.state !== HOLD) this.flexStart = s.ms; }
+      else if (s.state === HOLD && this.phase === 1) { this.phase = 2; this.susStart = s.ms; this.susNow = 0; this.peak = 0; this.fatigue = null; }
+    }
+    if (s.state === HOLD && this.phase === 2) {
+      this.susNow += dt; this.susTotal += dt; this.susMax = Math.max(this.susMax, this.susNow);
+      if (s.na >= .75 * s.nsost) { if (s.ms - this.susStart <= 800) this.peak = Math.max(this.peak, s.nsost); else if (this.peak > 1) { this.fatigue = Math.max(0, (1 - s.nsost / this.peak) * 100); this.fatigueMax = Math.max(this.fatigueMax ?? 0, this.fatigue); } }
+    }
+    this.flexed = (s.state === FLEX || s.state === HOLD) && this.phase > 0 ? s.ms - this.flexStart : 0;
+  }
+  capture(s, prev, changed) {
+    if (s.mode === MANUAL) { this.move = null; return; }
+    if (changed && s.mode !== PROP && !this.calibrating && (s.state === FLEX || s.state === EXT)) {
+      const r = this.rms(this.move); if (r != null) this.moveErrors.push(r);
+      const from = prev.th, span = Math.max(5, s.tmax - s.tmin); let to, dur;
+      if (s.state === EXT) { to = s.tmin; dur = Math.max(150, 900 * Math.abs(to - from) / span); }
+      else if (s.mode === STAIR) { to = from + (this.info?.step ?? 4); if (to > s.tmax - .05) to = s.tmax; dur = 300; }
+      else { to = s.tmax; dur = Math.max(150, 900 * Math.abs(to - from) / span); }
+      dur /= (s.vel ?? 100) / 100;
+      this.move = { start: s.ms, from, to, dur, pts: [] };
+    }
+    if (s.state !== STOP && this.move) { const t = s.ms - this.move.start; if (t >= 0 && t <= this.move.dur + 200) this.move.pts.push([t, s.th]); }
+  }
+  rms(m) { if (!m) return null; let sum = 0, n = 0; for (const [t, th] of m.pts) { if (t > m.dur) break; sum += (th - K.minJerk(m.from, m.to, t / m.dur)) ** 2; n++; } return n >= 5 ? Math.sqrt(sum / n) : null; }
+  avg(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
+  toSession(patientId, therapist, eva, notes) {
+    const l = this.last, mode = l?.mode ?? this.info?.mode ?? 0, lat = this.avg(this.latencies);
+    return { Id: uid(), IdPaciente: patientId, FechaHora: stamp(), Terapeuta: therapist, Modo: MODE_NAME[mode], ThetaMinGrados: l?.tmin ?? 0, ThetaMaxGrados: l?.tmax ?? 0,
+      PasoEscalonGrados: this.info?.step ?? 0, PausaEscalonSeg: (this.info?.pauseMs ?? 0) / 1000, Repeticiones: this.reps, TiempoSostenidoMedioSeg: this.susCount ? +(this.susTotal / this.susCount / 1000).toFixed(2) : 0,
+      BasalMuR: +(this.info?.envRest ?? l?.rest ?? 0).toFixed(1), LatenciaMediaMs: lat == null ? null : Math.round(lat + 71), FatigaPct: this.fatigueMax == null ? null : +this.fatigueMax.toFixed(1),
+      DolorEva: eva, VelocidadPct: l?.vel ?? 100, EsSimulada: this.simulated, NotasClinicas: notes.trim() };
+  }
+  samplesCsv(joint) {
+    const src = this.simulated ? "SIMULADOR" : "HARDWARE", f = (v, d = 1) => v == null ? "" : v.toFixed(d);
+    const rows = ["fuente,hora_pc,millis_esp32,estado,modo,na_pct,umbral_on_pct,umbral_off_pct,env_rms,env_reposo,nivel_sost_pct,theta_mcp,theta_min,theta_max,zumbido_sin_filtro,saturado,theta_ifp,theta_ifd,punta_x_mm,punta_y_mm,mu_peor_deg,error_ref_mm,torque_estimado_Nm,velocidad_pct"];
+    for (const s of this.samples) { const g = K.solve(s.th), e = K.instantError(s.th);
+      rows.push([src, stamp(s.wall) + "." + String(s.wall.getMilliseconds()).padStart(3, "0"), Math.round(s.ms), STATE_NAME[s.state], MODE_NAME[s.mode], f(s.na), f(s.uon), f(s.uoff), f(s.env), f(s.rest), f(s.nsost), f(s.th, 2), f(s.tmin), f(s.tmax), f(s.hum), s.sat ? 1 : 0, f(g.ifp, 2), f(g.ifd, 2), f(g.tip.x, 2), f(g.tip.y, 2), f(g.worst), e ? f(e.error, 2) : "", f(K.torque(s.th, joint), 3), s.vel ?? ""].join(",")); }
+    return rows.join("\r\n");
+  }
+  eventsCsv() { const src = this.simulated ? "SIMULADOR" : "HARDWARE"; return ["fuente,hora_pc,millis_esp32,tipo,detalle", ...this.events.map(e => [src, stamp(e.time), Math.round(e.ms), csvCell(e.type), csvCell(e.detail)].join(","))].join("\r\n"); }
+  summary(joint) {
+    const f = (v, d, u) => v == null ? "no medido" : v.toFixed(d) + u, lat = this.avg(this.latencies), max = this.latencies.length ? Math.max(...this.latencies) : null, end = K.solve(75);
+    const verdict = lat == null ? "sin mediciones" : (max + 71 <= 300 ? "CUMPLE en todas las mediciones" : "NO cumple en todas las mediciones");
+    return ["# Resumen de sesión · Órtesis mecatrónica de índice 1 GDL (FIM-UNI, ABET 2026)", "",
+      this.simulated ? "> **ATENCIÓN: sesión del SIMULADOR. Los datos son sintéticos y NO constituyen evidencia experimental.**\n" : "",
+      `- Fuente: **${this.simulated ? "SIMULADOR" : "HARDWARE"}** (${this.source})`, `- Inicio: ${stamp(this.started)} · Exportado: ${stamp()}`, `- Muestras: ${this.samples.length}`,
+      this.info ? `- Calibración: reposo ${this.info.envRest.toFixed(1)} ADC${this.info.envMax != null ? `, contracción ${this.info.envMax.toFixed(1)}, umbral ${(this.info.frac * 100).toFixed(0)} %` : ""}` : "", "",
+      "## Indicadores medidos (excluye la demostración automática)", "", "| Indicador | Valor | Criterio |", "|---|---|---|",
+      `| Repeticiones completas | ${this.reps} | reposo-flexiona-sostiene-extiende |`,
+      `| Umbral → movimiento (media, n=${this.latencies.length}) | ${f(lat, 0, " ms")} | medido desde la última trama bajo el umbral |`,
+      `| Retardo total estimado (+71 ms de filtrado) | ${f(lat == null ? null : lat + 71, 0, " ms")} | ≤ 300 ms: ${verdict} |`,
+      `| Tiempo sostenido total / más largo | ${(this.susTotal / 1000).toFixed(1)} s / ${(this.susMax / 1000).toFixed(1)} s | |`,
+      `| Caída máxima del nivel sostenido | ${f(this.fatigueMax, 0, " %")} | indicador simple de fatiga |`,
+      `| Flexión máxima ordenada | ${this.thMax.toFixed(1)}° | diseño 0–75° |`,
+      `| Error RMS vs minimum-jerk (n=${this.moveErrors.length}) | ${f(this.avg(this.moveErrors), 2, "°")} | ángulo ordenado, no medido en el dedo |`,
+      `| Paros / cortes por límite | ${this.stops} / ${this.limits} | |`,
+      `| Velocidad del servo al exportar | ${this.last?.vel ?? 100} % | 20–150 % |`, "",
+      "## Cinemática (modelo)", "", `- MCP 75°: IFP ${end.ifp.toFixed(1)}°, IFD ${end.ifd.toFixed(1)}°, µ peor ${end.worst.toFixed(1)}°.`,
+      `- Dedo sano (Bataller et al. 2016, falanges 45/25/20): media 1–7 ${K.earlyMean.toFixed(1)} mm, máx ${K.allMax.toFixed(1)} mm.`,
+      `- Error cinemático medio en esta sesión: ${f(this.errN ? this.errSum / this.errN : null, 1, " mm")}.`,
+      `- Torque estimado a 75°: ${K.torque(75, joint).toFixed(2)} N·m con resistencia SUPUESTA de ${joint.toFixed(2)} N·m por articulación.`, "",
+      "## Eventos", "", ...(this.events.length ? this.events.map(e => `- ${hhmm(e.time)} · ${e.type} · ${e.detail}`) : ["Sin eventos."]), "",
+      "Prototipo académico/experimental; no es un dispositivo médico certificado."].join("\n");
+  }
+}
+function csvCell(v) { let s = String(v ?? ""); if (/^[=+\-@]/.test(s) && Number.isNaN(num(s))) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function download(name, text, type = "text/csv") { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: type + ";charset=utf-8" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+
+/* ================================================================ dibujo común */
+function surface(canvas) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, r = window.devicePixelRatio || 1; if (w < 20 || h < 20) return null;
+  if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
+  const g = canvas.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); g.fillStyle = C.panel; g.fillRect(0, 0, w, h); return { g, w, h, r };
+}
+function text(g, s, x, y, size, color, o = {}) { g.font = `${o.bold ? "700 " : ""}${size}px ${o.mono ? "Consolas,monospace" : '"Segoe UI",system-ui,sans-serif'}`; g.fillStyle = color; g.textAlign = o.align || "left"; g.fillText(s, x, y); }
+const width = (g, s, size, bold) => { g.font = `${bold ? "700 " : ""}${size}px "Segoe UI",system-ui,sans-serif`; return g.measureText(s).width; };
+function line(g, x1, y1, x2, y2, color, w = 1, dash) { g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); }
+function poly(g, pts, color, w = 1, dash) { if (!pts.length) return; g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []); g.lineJoin = "round"; g.beginPath(); let pen = false;
+  for (const p of pts) { if (!p) { pen = false; continue; } if (pen) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); pen = true; } g.stroke(); g.setLineDash([]); }
+function dot(g, x, y, r, fill, stroke, w = 1) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); } }
+function box(g, x, y, w, h, fill, stroke, r = 8) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } }
+function simBadge(g, right, top) { const s = "DATOS SIMULADOS", w = width(g, s, 10.5, true) + 16; box(g, right - w, top, w, 19, rgba(C.pink, .18), C.pink, 4); text(g, s, right - w / 2, top + 13.5, 10.5, C.pink, { bold: true, align: "center" }); }
+
+/* ================================================================ osciloscopio sEMG: activación (%) y envolvente (ADC) */
+const WINDOW = 10000, GAP = 250;
+let scopeMax = 100, adcMax = 150;
+function visible(rec, now) { let i = rec.samples.length; while (i > rec.seg && rec.samples[i - 1].ms >= now - WINDOW - 100) i--; return rec.samples.slice(i); }
+function drawScope(rec, now) {
+  const s = surface($("scope")); if (!s) return; const { g, w, h } = s, data = visible(rec, now), last = rec.last;
+  const L = 42, R = 10, top = 62, bottom = h - 22, avail = bottom - top, h1 = avail * .62, y2 = top + h1 + 20, h2 = bottom - y2;
+  const X = ms => L + (ms - (now - WINDOW)) / WINDOW * (w - L - R);
+  let peak = 0, apeak = 0; for (const d of data) { peak = Math.max(peak, d.na, d.uon * 2); apeak = Math.max(apeak, d.env, d.rest); }
+  scopeMax += (clamp(Math.ceil(peak * 1.15 / 25) * 25, 50, 150) - scopeMax) * .08; adcMax += (clamp(Math.ceil(apeak * 1.2 / 50) * 50, 150, 900) - adcMax) * .08;
+  const Y = v => top + h1 - clamp(v, 0, scopeMax) / scopeMax * h1, Y2 = v => bottom - clamp(v, 0, adcMax) / adcMax * h2;
+  g.save(); g.beginPath(); g.rect(L, top, w - L - R, h1); g.clip();
+  for (let i = 0; i < data.length;) { const st = data[i].state; let j = i + 1; while (j < data.length && data[j].state === st && data[j].ms - data[j - 1].ms < GAP) j++;
+    if (st !== REST) { const x0 = X(data[i].ms), x1 = X(data[j - 1].ms + 20); g.fillStyle = rgba(STATE_COLOR[st], .13); g.fillRect(x0, top, x1 - x0, h1); g.fillStyle = STATE_COLOR[st]; g.fillRect(x0, top, x1 - x0, 3);
+      const n = st === STOP ? "PARO" : STATE_NAME[st]; if (x1 - x0 > width(g, n, 9.5, true) + 6) text(g, n, x0 + 4, top + 15, 9.5, STATE_COLOR[st], { bold: true }); } i = j; }
+  g.restore();
+  for (let v = 0; v <= scopeMax; v += 25) { line(g, L, Y(v), w - R, Y(v), C.line); text(g, v, L - 6, Y(v) + 4, 10, C.muted, { align: "right" }); }
+  for (let k = 0; k <= 2; k++) { const v = Math.round(adcMax * k / 2); line(g, L, Y2(v), w - R, Y2(v), C.line); text(g, v, L - 6, Y2(v) + 4, 10, C.muted, { align: "right" }); }
+  for (let t = 0; t <= 10; t += 2) { const x = w - R - (w - L - R) * t / 10; line(g, x, top, x, top + h1, C.line); line(g, x, y2, x, bottom, C.line); text(g, t ? `-${t} s` : "ahora", x, bottom + 13, 10, C.muted, { align: t ? "center" : "right" }); }
+  text(g, "ENVOLVENTE RMS (ADC) · basal µr", L, y2 - 6, 10.5, C.muted, { bold: true });
+  const series = (fn, Yf, filter) => { const pts = []; data.forEach((d, i) => { if ((filter && !filter(d)) || (i && d.ms - data[i - 1].ms > GAP)) pts.push(null); if (!filter || filter(d)) { const v = fn(d); pts.push(v == null ? null : [X(d.ms), Yf(v)]); } }); return pts; };
+  g.save(); g.beginPath(); g.rect(L, top, w - L - R, h1); g.clip();
+  if (data.length) {
+    const main = series(d => d.na, Y), grad = g.createLinearGradient(0, top, 0, top + h1); grad.addColorStop(0, rgba(C.cyan, .45)); grad.addColorStop(1, rgba(C.cyan, .02));
+    let seg = []; const fill = () => { if (seg.length > 1) { g.beginPath(); g.moveTo(seg[0][0], top + h1); seg.forEach(p => g.lineTo(p[0], p[1])); g.lineTo(seg[seg.length - 1][0], top + h1); g.fillStyle = grad; g.fill(); } seg = []; };
+    main.forEach(p => p ? seg.push(p) : fill()); fill();
+    poly(g, series(d => d.uon, Y), C.amber, 1.8, [7, 5]); poly(g, series(d => d.uoff, Y), rgba(C.amber, .5), 1.2, [2, 4]);
+    const flexed = d => (d.state === FLEX || d.state === HOLD) && d.mode !== PROP;
+    poly(g, series(d => d.nsost, Y, flexed), rgba(C.text, .85), 1.5); poly(g, series(d => d.nsost == null ? null : .4 * d.nsost, Y, flexed), C.pink, 1.8, [7, 5]);
+    poly(g, main, rgba(C.cyan, .22), 7); poly(g, main, C.cyan, 2.5); dot(g, X(last.ms), Y(last.na), 4, C.text);
+  } else text(g, "Sin señal: conecta el ESP32 o inicia el simulador", (L + w) / 2, top + h1 / 2, 13, C.muted, { align: "center" });
+  g.restore();
+  g.save(); g.beginPath(); g.rect(L, y2, w - L - R, h2); g.clip();
+  const info = rec.info;
+  if (data.length) {
+    poly(g, series(d => d.env, Y2), C.green, 1.8); poly(g, series(d => d.rest, Y2), C.violet, 1.8);
+    if (info && info.envMax != null) { const c = info.envMax - info.envRest; poly(g, series(d => info.envRest + d.uon / 100 * c, Y2), C.amber, 1.2, [7, 5]); poly(g, series(d => info.envRest + d.uoff / 100 * c, Y2), rgba(C.amber, .55), 1, [2, 4]); }
+  }
+  g.restore();
+  text(g, "OSCILOSCOPIO NEUROMUSCULAR sEMG", 12, 19, 12.5, C.muted, { bold: true }); if (rec.simulated) simBadge(g, w - 8, 5);
+  if (last) {
+    text(g, last.na.toFixed(0) + "%", w - 12, 54, 27, C.cyan, { align: "right", mono: true, bold: true });
+    if (last.hum != null) { const raw = Math.max(last.hum, 0), clean = Math.max(last.env, 0), sc = Math.max(200, raw * 1.1, clean * 1.1), bw = Math.max(50, w - 290);
+      [["Sin notch", raw, C.faint, 28], ["Con notch", clean, C.cyan, 44]].forEach(([n, v, col, y]) => { text(g, n, 12, y + 9, 10.5, C.muted); box(g, 76, y, bw, 9, C.line, null, 3); box(g, 76, y, bw * Math.min(1, v / sc), 9, col, null, 3); text(g, v.toFixed(0) + " ADC", 82 + bw, y + 9, 10.5, C.text); });
+      text(g, `−${raw > 1 ? Math.max(0, (raw - clean) / raw * 100).toFixed(0) : 0}% zumbido`, 138 + bw, 45, 10.5, C.green, { bold: true });
+    } else text(g, "Comparación notch: el origen no envía la señal sin filtro", 12, 42, 10.5, C.muted);
+    text(g, `env ${last.env.toFixed(0)} · µr ${last.rest.toFixed(0)}`, w - R, y2 - 6, 10.5, C.text, { align: "right" });
+    if (last.sat) text(g, "SENSOR SATURADO", w / 2, 19, 11, C.red, { bold: true, align: "center" });
+  }
+  let x = 12; const legend = (n, col, dash) => { line(g, x, h - 5, x + 16, h - 5, col, 2, dash); text(g, n, x + 20, h - 1, 9.5, C.muted); x += 30 + width(g, n, 9.5); };
+  if (w > 430) { legend("n_a", C.cyan); legend("U_on", C.amber, [5, 3]); legend("U_off", rgba(C.amber, .5), [2, 3]); legend("n_sost", C.text); legend("0.40·n_sost", C.pink, [5, 3]); legend("RMS", C.green); legend("µr", C.violet); }
+}
+
+/* ================================================================ ángulos articulares y minimum-jerk */
+function drawPlot(rec, now) {
+  const s = surface($("plot")); if (!s) return; const { g, w, h } = s, split = w * .55, data = visible(rec, now);
+  text(g, "ÁNGULOS ARTICULARES", 12, 19, 12.5, C.muted, { bold: true }); if (rec.simulated && split > 330) simBadge(g, split - 8, 5);
+  const L = 34, R = split - 10, T = 46, B = h - 18, Y = v => B - clamp(v, 0, 100) / 100 * (B - T), X = ms => L + (ms - (now - WINDOW)) / WINDOW * (R - L);
+  const g0 = rec.last ? K.solve(rec.last.th) : null; let x = 12;
+  [["MCP", C.text, "mcp"], ["IFP", C.cyan, "ifp"], ["IFD", C.green, "ifd"]].forEach(([n, col, k]) => { g.fillStyle = col; g.fillRect(x, 30, 10, 6); text(g, g0 ? `${n} ${Math.round(g0[k])}°` : n, x + 15, 38, 11.5, col, { bold: true }); x += 76; });
+  for (let v = 0; v <= 100; v += 25) { line(g, L, Y(v), R, Y(v), C.line); text(g, v + "°", L - 5, Y(v) + 4, 10, C.muted, { align: "right" }); }
+  text(g, "-10 s", L, B + 13, 10, C.muted); text(g, "ahora", R, B + 13, 10, C.muted, { align: "right" });
+  const solved = data.map(d => K.solve(d.th));
+  g.save(); g.beginPath(); g.rect(L, T, R - L, B - T); g.clip();
+  [["ifp", C.cyan], ["ifd", C.green], ["mcp", C.text]].forEach(([k, col]) => { const pts = []; data.forEach((d, i) => { if (i && d.ms - data[i - 1].ms > GAP) pts.push(null); pts.push([X(d.ms), Y(solved[i][k])]); }); poly(g, pts, col, 2.1); });
+  g.restore(); line(g, split, 8, split, h - 8, C.line);
+  text(g, "PERFIL MINIMUM-JERK", split + 12, 19, 12.5, C.muted, { bold: true });
+  let lx = split + 12; [["teórica", C.text, [6, 4]], ["medida", C.amber], ["velocidad", C.pink]].forEach(([n, col, d]) => { line(g, lx, 34, lx + 15, 34, col, 2, d); text(g, n, lx + 19, 38, 10.5, C.muted); lx += 29 + width(g, n, 10.5); });
+  const m = rec.move, l2 = split + 34, r2 = w - 12, span = m ? m.dur + 200 : 1100, top = m ? Math.max(20, Math.ceil(Math.max(m.from, m.to) * 1.1 / 20) * 20) : 80;
+  const X2 = t => l2 + t / span * (r2 - l2), Y2 = v => B - clamp(v, 0, top) / top * (B - T);
+  for (let i = 0; i <= 4; i++) { const v = top * i / 4; line(g, l2, Y2(v), r2, Y2(v), C.line); text(g, Math.round(v) + "°", l2 - 5, Y2(v) + 4, 10, C.muted, { align: "right" }); }
+  if (!m) return text(g, "Esperando un movimiento", (l2 + r2) / 2, (T + B) / 2, 12, C.muted, { align: "center" });
+  line(g, X2(m.dur), T, X2(m.dur), B, C.faint, 1, [2, 4]); text(g, `T = ${m.dur.toFixed(0)} ms`, X2(m.dur), B + 13, 10, C.muted, { align: "center" });
+  const sec = m.dur / 1000, peak = 1.875 * Math.abs(m.to - m.from) / Math.max(sec, .001), Yv = v => B - Math.min(Math.abs(v) / Math.max(peak, 1), 1.4) * .6 * (B - T);
+  const th = [], ve = []; for (let i = 0; i <= 80; i++) { const t = span * i / 80; th.push([X2(t), Y2(K.minJerk(m.from, m.to, t / m.dur))]); ve.push([X2(t), Yv(K.minJerkV(m.from, m.to, t / m.dur, sec))]); }
+  g.save(); g.beginPath(); g.rect(l2, T - 4, r2 - l2, B - T + 8); g.clip();
+  poly(g, ve, rgba(C.pink, .5), 1.4);
+  for (let i = 1; i < m.pts.length; i++) { const dt = (m.pts[i][0] - m.pts[i - 1][0]) / 1000; if (dt > .005) dot(g, X2((m.pts[i][0] + m.pts[i - 1][0]) / 2), Yv((m.pts[i][1] - m.pts[i - 1][1]) / dt), 1.8, C.pink); }
+  poly(g, m.pts.map(p => [X2(p[0]), Y2(p[1])]), C.amber, 2.4); m.pts.forEach(p => dot(g, X2(p[0]), Y2(p[1]), 2, C.amber)); poly(g, th, C.text, 1.4, [6, 4]); g.restore();
+  const e = rec.rms(m); if (e != null) text(g, `${m.to > m.from ? "flexión" : "extensión"} · error RMS ${e.toFixed(2)}°`, r2, m.to > m.from ? B - 6 : T + 10, 11, C.text, { bold: true, align: "right" });
+}
+
+/* ================================================================ gemelo digital */
+const Twin = {
+  zoom: 1, pan: { x: 0, y: 0 }, trail: [], layer: document.createElement("canvas"), view: { x: 0, y: 0 },
+  reset() { this.zoom = 1; this.pan = { x: 0, y: 0 }; },
+  zoomAt(f, x, y) { const n = clamp(this.zoom * f, .5, 8), r = n / this.zoom; this.pan = { x: x - this.view.x - (x - this.view.x - this.pan.x) * r, y: y - this.view.y - (y - this.view.y - this.pan.y) * r }; this.zoom = n; },
+  draw(o) {
+    const s = surface($("twin")); if (!s) return; const { g, w, h, r } = s;
+    const ui = clamp(w / 640, .72, 1.25), topH = 108 * ui, botH = 136 * ui, vh = Math.max(80, h - topH - botH);
+    this.view = { x: w / 2, y: topH + vh / 2 };
+    const sc = Math.min(w / 172, vh / 130) * this.zoom, S = p => [this.view.x + this.pan.x + (p.x - 10) * sc, this.view.y + this.pan.y - (p.y + 15) * sc], V = (x, y) => ({ x, y });
+    const pose = K.solve(o.theta), stColor = o.has ? STATE_COLOR[o.state] : C.faint;
+    const origin = S(V(0, 0)), step = sc >= 7 ? 1 : 5;
+    for (let x = Math.floor(-origin[0] / sc / step) * step; origin[0] + x * sc <= w; x += step) line(g, origin[0] + x * sc, 0, origin[0] + x * sc, h, rgba("#1E293B", x % 10 === 0 ? .85 : .32));
+    for (let y = Math.floor((origin[1] - h) / sc / step) * step; origin[1] - y * sc >= 0; y += step) line(g, 0, origin[1] - y * sc, w, origin[1] - y * sc, rgba("#1E293B", y % 10 === 0 ? .85 : .32));
+    line(g, origin[0], 0, origin[0], h, rgba(C.faint, .5), 1, [7, 5]); line(g, 0, origin[1], w, origin[1], rgba(C.faint, .5), 1, [7, 5]);
+    const shape = (ctx, pts, fill, stroke) => { ctx.beginPath(); pts.forEach((p, i) => { const q = S(p); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.3; ctx.stroke(); } };
+    const capsule = (ctx, a, b, mm, color, extra = 0) => { const p = S(a), q = S(b); ctx.lineCap = "round"; line(ctx, p[0], p[1], q[0], q[1], color, mm * sc + extra); ctx.lineCap = "butt"; };
+    const layer = (alpha, fn) => { const c = this.layer; if (c.width !== g.canvas.width || c.height !== g.canvas.height) { c.width = g.canvas.width; c.height = g.canvas.height; }
+      const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(r, 0, 0, r, 0, 0); fn(x); g.globalAlpha = alpha; g.drawImage(c, 0, 0, w, h); g.globalAlpha = 1; };
+    // mano
+    layer(.15, x => { const skin = "#FFC9A3"; shape(x, [V(-95, 10), V(-6, 10), V(4, 0), V(-4, -12), V(-30, -24), V(-95, -26)], skin); capsule(x, pose.M, pose.P, 19, skin); capsule(x, pose.P, pose.Q, 16.5, skin); capsule(x, pose.Q, K.lerp(pose.Q, pose.tip, .82), 13.5, skin); });
+    [[pose.M, pose.P], [pose.P, pose.Q], [pose.Q, pose.tip]].forEach(([a, b]) => { const p = S(a), q = S(b); line(g, p[0], p[1], q[0], q[1], rgba(C.text, .3), 1.4, [7, 5]); });
+    // pieza 01
+    shape(g, [V(-81, 14), V(-19, 14), V(-19, 38), V(-81, 38)], rgba("#334155", .3), C.faint);
+    shape(g, [V(-70.6, 16), V(-29.4, 16), V(-29.4, 36), V(-70.6, 36)], rgba("#0F172A", .85), rgba(C.muted, .6));
+    { const p = S(V(-58, 23)); text(g, "MG996R", p[0], p[1], clamp(3.2 * sc, 8, 22), C.muted, { bold: true, align: "center" }); }
+    const plate = [V(-90, 11), V(-10, 11), V(-10, 14), V(-90, 14)], ear = [V(-24, 11), V(-22, 14), V(-14, 14), V(-2.6, 5.2), V(2.4, 5), V(5.4, 1.4), V(4.8, -3), V(2.6, -5.4), V(2.8, -10.2), V(.6, -13.4), V(-3, -13.9), V(-5.9, -11.6), V(-6.2, -8), V(-4.7, -4.4)];
+    [plate, ear].forEach(pts => { shape(g, pts, rgba("#334155", .9)); g.save(); shape(g, pts); g.clip(); for (let x = -110; x < 30; x += 3.2) { const a = S(V(x, -20)), b = S(V(x + 40, 20)); line(g, a[0], a[1], b[0], b[1], rgba(C.muted, .5)); } g.restore(); shape(g, pts, null, C.muted); });
+    // trayectoria de la punta
+    const i0 = clamp(Math.round(o.tmin * 4), 0, 300), i1 = clamp(Math.round(o.tmax * 4), i0, 300), seg = (a, b) => K.path.slice(a, b + 1).map(S);
+    poly(g, seg(0, i0), rgba("#3B82F6", .55), 1.6, [7, 5]); poly(g, seg(i0, i1), rgba("#3B82F6", .24), 7); poly(g, seg(i0, i1), "#3B82F6", 2.4); poly(g, seg(i1, 300), rgba("#3B82F6", .55), 1.6, [7, 5]);
+    if (o.step >= 1) for (let t = o.tmin; t <= o.tmax + .01; t += o.step) { const p = S(K.solve(Math.min(t, o.tmax)).tip); dot(g, p[0], p[1], 3.2, C.amber, C.bg); }
+    poly(g, K.healthy.map(r0 => S(r0.tip)), rgba(C.orange, .5), 1.2, [2, 4]);
+    K.healthy.forEach(rec => { const p = S(rec.tip); dot(g, p[0], p[1], clamp(.85 * sc, 2.6, 6), C.panel, C.orange, 1.8);
+      if (sc > 3.2 || [1, 4, 7, 12, 16].includes(rec.i)) { const d = K.sub(V(25, -25), rec.tip), n = S(K.add(rec.tip, K.mul(d, 4.2 / Math.hypot(d.x, d.y)))); text(g, rec.i, n[0], n[1] + 3.5, 9.5, C.orange, { align: "center" }); } });
+    this.trail.push(pose.tip); if (this.trail.length > 45) this.trail.shift();
+    this.trail.forEach((p, i) => { const q = S(p); dot(g, q[0], q[1], 1.2 + 2.2 * i / this.trail.length, rgba(stColor, .55 * i / this.trail.length)); });
+    // módulos 02-04 y barras 05-08
+    layer(.65, x => { const edge = "#60A5FA", fill = "#1D4ED8";
+      [[edge, 2.8], [fill, 0]].forEach(([c, e]) => { shape(x, [pose.M, pose.B, K.lerp(pose.M, pose.P, .42)], c); capsule(x, pose.M, pose.P, 8.5, c, e); capsule(x, pose.M, pose.B, 8.5, c, e); capsule(x, pose.P, pose.E, 7.5, c, e); });
+      [[edge, 2.8], [fill, 0]].forEach(([c, e]) => { capsule(x, pose.P, pose.Q, 8, c, e); capsule(x, pose.P, pose.D, 8.5, c, e); });
+      [[edge, 2.8], [fill, 0]].forEach(([c, e]) => { capsule(x, pose.Q, pose.tip, 8, c, e); capsule(x, pose.Q, pose.F, 7.5, c, e); }); });
+    { const o0 = S(pose.O); dot(g, o0[0], o0[1], 11 * sc, rgba("#0284C7", .28), rgba("#BAE6FD", .6), 1.2); }
+    [[pose.O, pose.A, 7], [pose.A, pose.B, 6.5], [pose.C, pose.D, 5.5], [pose.E, pose.F, 5.5]].forEach(([a, b, mm]) => { layer(.74, x => { capsule(x, a, b, mm, "#BAE6FD", 2.4); capsule(x, a, b, mm, "#0284C7"); }); const p = S(a), q = S(b); line(g, p[0], p[1], q[0], q[1], rgba("#BAE6FD", .5)); });
+    const tag = (p, n) => { const q = S(p), rr = clamp(2.3 * sc, 7.5, 13); dot(g, q[0], q[1], rr, rgba(C.bg, .85), rgba("#BAE6FD", .7)); text(g, n, q[0], q[1] + rr * .36, rr, C.text, { bold: true, align: "center" }); };
+    tag(V(-52, 12.5), "01"); tag(K.add(K.lerp(pose.M, pose.P, .7), K.mul(K.dir(-90 - pose.mcp), 4)), "02"); tag(K.lerp(pose.P, pose.Q, .62), "03"); tag(K.lerp(pose.Q, pose.tip, .62), "04");
+    tag(K.lerp(pose.O, pose.A, .5), "05"); tag(K.lerp(pose.A, pose.B, .5), "06"); tag(K.lerp(pose.C, pose.D, .66), "07"); tag(K.lerp(pose.E, pose.F, .74), "08");
+    [["O", 1, -4.5, -3], ["M", 1, -5.5, 1.5], ["C", 1, -4.8, -4], ["A", 0, 0, 5.5], ["B", 0, 4, 4], ["P", 0, 3, 5], ["Q", 0, 3, 4.5], ["D", 0, 1, 6], ["E", 0, 4, -4.5], ["F", 0, -1, 5.5]].forEach(([n, fixed, dx, dy]) => {
+      const p = n === "O" ? pose.O : pose[n], q = S(p), rr = clamp(1.35 * sc, 3.5, 10), col = fixed ? C.text : C.cyan;
+      dot(g, q[0], q[1], rr * 1.7, rgba(col, .16)); dot(g, q[0], q[1], rr, C.bg, col, 2); dot(g, q[0], q[1], rr * .32, col);
+      const t = S(K.add(p, V(dx, dy))); text(g, n, t[0], t[1] + 4, clamp(3.1 * sc, 11, 18), col, { bold: true, align: "center" }); });
+    const err = K.instantError(o.theta), tip = S(pose.tip);
+    if (err) { const n = S(err.nat); line(g, n[0], n[1], tip[0], tip[1], C.yellow, 2, [7, 5]); dot(g, n[0], n[1], 4.5, C.orange); if (err.error > 1) { const mx = (n[0] + tip[0]) / 2 + 6, my = (n[1] + tip[1]) / 2, s0 = err.error.toFixed(1) + " mm"; box(g, mx, my - 9, width(g, s0, 12, true) + 10, 18, rgba(C.bg, .9), null, 4); text(g, s0, mx + 5, my + 4.5, 12, C.yellow, { bold: true }); } }
+    dot(g, tip[0], tip[1], 11, rgba(stColor, .25)); dot(g, tip[0], tip[1], 5.5, stColor, C.text, 1.2);
+    // escala
+    const sy = h - botH - 8; line(g, 14, sy, 14 + 20 * sc, sy, C.muted, 2); text(g, "20 mm", 14, sy - 7, 10, C.muted);
+    // HUD superior
+    let title = "GEMELO DIGITAL · 6 BARRAS · 1 GDL"; if (o.has) title += ` · RANGO θ ${o.tmin.toFixed(0)}°–${o.tmax.toFixed(0)}°`;
+    text(g, title, 12, 18 * ui, 12 * ui, C.muted, { bold: true }); if (o.sim) simBadge(g, w - 8, 5);
+    const cw = (w - 24 - 16) / 3, fmt = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1);
+    const wm = o.omega || 0;
+    [["MCP (= servo)", pose.mcp, C.text, wm], ["IFP", pose.ifp, C.cyan, K_IFP * wm], ["IFD", pose.ifd, C.green, K_IFD * wm]].forEach(([n, v, col, om], i) => { const x = 12 + i * (cw + 8); box(g, x, 28 * ui, cw, 76 * ui, rgba(C.panel, .92), C.line); text(g, n, x + 10, 43 * ui, 11 * ui, C.muted, { bold: true }); text(g, o.has ? fmt(v) + "°" : "--", x + cw - 10, 73 * ui, 28 * ui, col, { align: "right", mono: true, bold: true }); text(g, "ω", x + 10, 96 * ui, 12 * ui, C.muted, { bold: true }); text(g, o.has ? fmtW(om) + " °/s" : "--", x + cw - 10, 96 * ui, 14 * ui, col, { align: "right", mono: true, bold: true }); });
+    // HUD inferior
+    const top = h - botH + 4, bh = botH - 12, cards = i => 12 + i * (cw + 8);
+    const worst = pose.worst, mc = worst < 40 ? C.red : worst < 45 ? C.yellow : C.green;
+    box(g, cards(0), top, cw, bh, rgba(C.panel, .93), worst < 45 ? mc : C.line); let x = cards(0) + 9;
+    text(g, "ÁNG. TRANSMISIÓN µ", x, top + 17 * ui, 10.5 * ui, C.muted, { bold: true }); text(g, o.has ? fmt(worst) + "°" : "--", x, top + 49 * ui, 25 * ui, mc, { mono: true, bold: true });
+    text(g, `B ${pose.muB.toFixed(0)}°  D ${pose.muD.toFixed(0)}°  F ${pose.muF.toFixed(0)}°`, x, top + 71 * ui, 11 * ui, C.text); text(g, worst < 40 ? "BAJO el criterio ≥ 40°" : "Norton: cumple ≥ 40°", x, top + 90 * ui, 11 * ui, mc, { bold: true });
+    const tq = K.torque(pose.mcp, o.joint), tc = tq > K.STALL ? C.red : tq > K.SAFE ? C.yellow : C.green;
+    box(g, cards(1), top, cw, bh, rgba(C.panel, .93), tq > K.SAFE ? tc : C.line); x = cards(1) + 9;
+    const [kp, kd] = K.ratios(pose.mcp);
+    text(g, "TORQUE SERVO τs (estimado)", x, top + 17 * ui, 10.5 * ui, C.muted, { bold: true }); text(g, tq.toFixed(2) + " N·m", x, top + 46 * ui, 23 * ui, tc, { mono: true, bold: true });
+    box(g, x, top + 56 * ui, cw - 18, 9 * ui, C.line, null, 3); box(g, x, top + 56 * ui, (cw - 18) * clamp(tq / K.STALL, 0, 1), 9 * ui, tc, null, 3);
+    const mark = x + (cw - 18) * K.SAFE / K.STALL; line(g, mark, top + 52 * ui, mark, top + 69 * ui, C.text, 2);
+    text(g, `${(100 * tq / K.SAFE).toFixed(0)} % del límite 0.61 (FS 1.5)`, x, top + 81 * ui, 9.5 * ui, tc, { bold: true });
+    text(g, "τs = τMCP + kIFP·τIFP + kIFD·τIFD", x, top + 95 * ui, 9.5 * ui, C.text);
+    text(g, `kIFP ${kp.toFixed(2)} · kIFD ${kd.toFixed(2)}`, x, top + 108 * ui, 9.5 * ui, C.text);
+    text(g, `supuesto τ = ${o.joint.toFixed(2)} N·m c/u`, x, top + 121 * ui, 9.5 * ui, C.muted);
+    box(g, cards(2), top, cw, bh, rgba(C.panel, .93), C.line); x = cards(2) + 9;
+    text(g, "ERROR vs DEDO SANO", x, top + 17 * ui, 10.5 * ui, C.muted, { bold: true }); text(g, err && o.has ? fmt(err.error) + " mm" : "--", x, top + 49 * ui, 25 * ui, C.orange, { mono: true, bold: true });
+    text(g, err ? `junto al registro #${err.record} de 16` : "fuera del tramo registrado", x, top + 71 * ui, 10.5 * ui, C.text); text(g, `media 1–7: ${K.earlyMean.toFixed(1)} · máx: ${K.allMax.toFixed(1)} mm`, x, top + 90 * ui, 10 * ui, C.muted);
+  }
+};
+
+/* ================================================================ velocidad angular (derivada del ángulo ordenado) */
+const fmtW = v => (Math.abs(v) < .5 ? 0 : v).toFixed(0);
+function omegaMcp(samples, from = 0) {
+  const n = samples.length; if (n - from < 2) return 0;
+  const b = samples[n - 1]; let i = n - 2; while (i > from && b.ms - samples[i].ms < 150) i--;   // ventana de 150 ms: atenúa el vaivén de llegada por USB
+  const a = samples[i], dt = (b.ms - a.ms) / 1000; return dt > 0 && dt < .5 ? (b.th - a.th) / dt : 0;
+}
+
+/* ================================================================ sugerencia de progresión para la próxima sesión */
+const compliance = x => x.MetaRepeticiones > 0 && x.Modo !== "MANUAL" ? Math.round(100 * x.Repeticiones / x.MetaRepeticiones) : null;
+function suggestNext(sessions) {
+  const x = sessions[sessions.length - 1]; if (!x) return null;
+  const pain = +x.DolorEva, spast = x.Espasticidad || null, comp = compliance(x), vel = x.VelocidadPct ?? 100, max = +x.ThetaMaxGrados || 0;
+  const out = { session: x, pain, spast, comp, level: "keep", title: "", items: [], tmax: max, vel, mode: x.Modo, pause: +x.PausaEscalonSeg || 3.5 };
+  if (pain >= 6 || spast === "Alta") {
+    out.level = "reduce"; out.title = "Reducir la exigencia";
+    out.vel = clamp(vel - 15, 20, 150); out.mode = "ESCALONADO"; out.pause = clamp(Math.max(out.pause + 1.5, 5), 1, 8); out.tmax = Math.min(max, 75);
+    out.items = [`Motivo: ${pain >= 6 ? `dolor ${pain} (≥ 6)` : ""}${pain >= 6 && spast === "Alta" ? " y " : ""}${spast === "Alta" ? "espasticidad alta" : ""}.`, `Velocidad: ${vel} % → ${out.vel} % (−15 %).`, `Priorizar ESCALONADO con pausa de ${out.pause.toFixed(1)} s entre escalones.`, `θ máx: no aumentar (${out.tmax}°).`];
+  } else if (pain >= 4) {
+    out.title = "Mantener para consolidar tolerancia";
+    out.items = [`Motivo: dolor ${pain} (entre 4 y 5).`, `Mantener θ ${x.ThetaMinGrados}°–${max}° y velocidad ${vel} %.`];
+  } else if (comp != null && comp >= 80) {
+    out.level = "up"; out.title = "Progresar";
+    out.tmax = Math.min(max + 5, 75); out.vel = clamp(vel + 10, 20, 150);
+    out.items = [`Motivo: dolor ${pain} (≤ 3) y cumplimiento ${comp} % (≥ 80 %).`, out.tmax > max ? `θ máx: ${max}° → ${out.tmax}°.` : max > 75 ? `θ máx: volver de ${max}° al límite seguro de 75°.` : "θ máx: ya está en el límite seguro de 75°.", `Velocidad: ${vel} % → ${out.vel} %${out.vel === vel ? " (en el máximo)" : " (+10 %)"}.`];
+  } else {
+    out.title = "Mantener parámetros";
+    out.items = [comp == null ? `Dolor ${pain} (≤ 3), pero la sesión no tiene meta de repeticiones: no se puede evaluar el cumplimiento.` : `Dolor ${pain} (≤ 3), pero cumplimiento ${comp} % (< 80 %).`, `Mantener θ ${x.ThetaMinGrados}°–${max}° y velocidad ${vel} %.`];
+  }
+  const p = sessions[sessions.length - 2]; if (p && +p.DolorEva < pain) out.items.push(`Atención: el dolor subió de ${p.DolorEva} a ${pain} respecto a la sesión anterior.`);
+  return out;
+}
+function suggestHtml(patientId) {
+  const s = patientId && suggestNext(Store.sessionsOf(patientId));
+  if (!s) return '<div class="note">Sin sesiones: la sugerencia aparecerá al guardar la primera.</div>';
+  const col = s.level === "up" ? C.green : s.level === "reduce" ? C.red : C.amber;
+  return `<div class="sug" style="--sug:${col}"><div class="cap">Sugerencia de progresión para la próxima sesión</div><h4>${esc(s.title)}</h4><ul>${s.items.map(i => `<li>${esc(i)}</li>`).join("")}</ul><div class="note">Basada en la sesión del ${esc(new Date(s.session.FechaHora).toLocaleDateString("es-PE"))}${s.session.EsSimulada ? " (SIMULADA)" : ""}. Orientativa: la decide el terapeuta; no se aplica sola.</div></div>`;
+}
+
+/* ================================================================ gráficas longitudinales */
+function drawTrend(id, title, sessions, left, right) {
+  const s = surface($(id)); if (!s) return; const { g, w, h } = s;
+  text(g, title, 12, 19, 11.5, C.muted, { bold: true }); let lx = 12;
+  [left, right].forEach(a => { line(g, lx, 33, lx + 16, 33, a.color, 2.5); const n = `${a.name} (${a.unit})`; text(g, n, lx + 21, 37, 10.5, a.color, { bold: true }); lx += 34 + width(g, n, 10.5, true); });
+  if (!sessions.length) return text(g, "Sin sesiones para graficar", w / 2, h / 2, 12, C.muted, { align: "center" });
+  const L = 44, R = w - 44, T = 52, B = h - 30, X = i => sessions.length === 1 ? (L + R) / 2 : L + (R - L) * i / (sessions.length - 1);
+  const scale = a => { const peak = Math.max(0, ...a.values.filter(v => v != null)); return [4, 8, 12, 16, 20, 40, 60, 80, 100, 120, 160, 200, 400, 800, 1000].find(c => c >= peak * 1.2) || Math.ceil(peak * 1.2) || 4; };
+  const mL = scale(left), mR = scale(right), f = v => v < 10 && v !== Math.floor(v) ? v.toFixed(1) : String(Math.round(v));
+  for (let i = 0; i <= 4; i++) { const y = B - (B - T) * i / 4; line(g, L, y, R, y, C.line); text(g, f(mL * i / 4), L - 6, y + 4, 10, left.color, { align: "right" }); text(g, f(mR * i / 4), R + 6, y + 4, 10, right.color); }
+  sessions.forEach((x, i) => { if (!(sessions.length > 6 && i % 2 === 1 && i !== sessions.length - 1)) text(g, ddmm(new Date(x.FechaHora)), X(i), B + 15, 10, C.muted, { align: "center" }); });
+  [[left, mL, -11], [right, mR, 18]].forEach(([a, max, off]) => { const pts = a.values.map((v, i) => v == null ? null : [X(i), B - clamp(v, 0, max) / max * (B - T)]); poly(g, pts, rgba(a.color, .22), 7); poly(g, pts, a.color, 2.5);
+    pts.forEach((p, i) => { if (!p) return; dot(g, p[0], p[1], 5.5, C.panel); dot(g, p[0], p[1], 4.5, a.color); if (sessions[i].EsSimulada) dot(g, p[0], p[1], 7.5, null, C.pink, 1.5); text(g, f(a.values[i]), p[0], p[1] + off, 10, a.color, { bold: true, align: "center" }); }); });
+  if (sessions.some(x => x.EsSimulada)) text(g, "○ rosa = sesión simulada", w - 10, h - 4, 10, C.pink, { align: "right" });
+}
+
+/* ================================================================ aplicación */
+const rec = new Recorder();
+const App = {
+  user: null, source: null, kind: null, dialect: null, last: null, prev: null, lastHost: -10, sessionStart: null, sessionEnd: null,
+  rtt: null, pingAt: null, nextPing: 0, infoAsked: 0, route: false, routeAng: null, routeOrigin: null, routeRef: null, routeText: "", ovLine: "", countdown: "",
+  active: null, selected: null, savedCount: -1, savedId: null, hold: {}, timers: {}, noticeUntil: 0, notice: "", tab: "live", joint: .10, connecting: false,
+  omega: 0, manSent: 0
+};
+// Velocidad y modo MANUAL: simulador, o ESP32 que informe vel en sus tramas DATA (firmware v5.8).
+const caps = () => App.kind === "sim" || (App.kind === "usb" && App.dialect === "data" && App.last?.vel != null);
+function toast(message, color = C.muted) {
+  const d = document.createElement("div"); d.style.color = color; d.textContent = `${new Date().toLocaleTimeString("es-PE", { hour12: false })}  ${message}`;
+  const log = $("log"); log.prepend(d); while (log.children.length > 300) log.lastChild.remove();
+}
+
+/* ---------- modales (no bloquean la telemetría) ---------- */
+let modalResolve = null;
+function openModal(html, wire) { closeModal(null); $("modalBox").innerHTML = html; $("modal").classList.remove("hidden"); return new Promise(res => { modalResolve = res; wire?.($("modalBox")); }); }
+function closeModal(value) { $("modal").classList.add("hidden"); const r = modalResolve; modalResolve = null; r?.(value); }
+function ask(title, message, ok = "Continuar", cancel = "Cancelar") {
+  return openModal(`<h2>${esc(title)}</h2><p>${esc(message)}</p><div class="actions">${cancel ? `<button data-v="0">${esc(cancel)}</button>` : ""}<button class="primary" data-v="1">${esc(ok)}</button></div>`,
+    b => b.querySelectorAll("[data-v]").forEach(x => x.onclick = () => closeModal(x.dataset.v === "1")));
+}
+
+/* ---------- mensajes del origen ---------- */
+function receive(m) {
+  const host = nowS();
+  if (m.kind === "sample") { App.dialect = "v57"; push(m.s, host); }
+  else if (m.kind === "data") {
+    if (App.dialect !== "data") { App.dialect = "data"; toast("Detectado el protocolo DATA: los comandos usan MODE/TMIN/TMAX/STEP_DEG/STEP_MS.", C.cyan); }
+    const s = m.s, x = m.extra; s.ms = Math.round(host * 1000);
+    const l = App.last; if (s.nsost == null) { let n = l?.nsost ?? s.na; if (s.state === FLEX || s.state === HOLD) n += (.02 / (s.na > n ? .3 : 1.5)) * (s.na - n); else n = s.na; s.nsost = n; }
+    if (!App.dataEvents) {                                  // sin tramas "# EVENTO" se deducen del campo paro
+      if (x.stopped && l?.state !== STOP) rec.addEvent({ ms: s.ms, type: "PARO", detail: x.reason }), toast("PARO · " + x.reason, C.red);
+      if (!x.stopped && l?.state === STOP) rec.addEvent({ ms: s.ms, type: "REANUDAR", detail: "equipo reanudado" }), toast("REANUDAR", C.cyan);
+    }
+    if (x.stopped) rec.stopReason = x.reason;
+    rec.info = { envRest: x.cal ?? s.rest, envMax: x.max, frac: s.uon / 100, tmin: s.tmin, tmax: s.tmax, mode: s.mode, step: x.step, pauseMs: x.pauseMs, openAngle: null, dir: 1 }; rec.deviceReps = x.reps;
+    push(s, host);
+  }
+  else if (m.kind === "info") rec.info = m.i;
+  else if (m.kind === "event") { if (m.fromData) { App.dataEvents = true; m.e.ms = Math.round(host * 1000); } handleEvent(m.e, host); }
+  else {
+    const c = /^(\d+)\.\.\.$/.exec(m.text); if (c) { App.countdown = c[1]; return; }
+    if (rec.calibrating || App.route) { App.ovLine = m.text; if (App.route) return; }
+    toast(m.text.slice(0, 200), C.faint);
+  }
+}
+function push(s, host) { rec.add(s); App.prev = App.last; App.last = s; App.lastHost = host; }
+function handleEvent(e, host) {
+  if (e.type === "PONG") { if (App.pingAt != null) App.rtt = (host - App.pingAt) * 1000; App.pingAt = null; return; }
+  if (e.type === "RECORRIDO_ANGULO") { const v = num(e.detail); if (!Number.isNaN(v)) { App.routeAng = v; App.routeOrigin ??= v; } return; }
+  rec.addEvent(e);
+  const color = e.type === "PARO" || e.type === "CALIBRACION_FAIL" ? C.red : e.type.startsWith("LIMITE") ? C.amber : /OK|GUARDADO/.test(e.type) ? C.green : /REANUDAR|MODO/.test(e.type) ? C.cyan : C.muted;
+  toast(`${e.type} · ${e.detail}`, color);
+  if (e.type === "RECORRIDO_INICIO") { App.route = true; App.routeAng = App.routeOrigin = App.routeRef = null; App.routeText = "Paso 1: lleva el servo al punto de INICIO (dedo estirado) y guarda."; App.ovLine = ""; }
+  else if (e.type === "RECORRIDO_PASO") { App.routeRef = App.routeAng; App.routeText = "Paso 2: lleva el servo al punto FINAL (dedo doblado) y guarda."; }
+  else if (["RECORRIDO_GUARDADO", "RECORRIDO_CANCELADO", "PARO"].includes(e.type)) App.route = false;
+  else if (e.type === "CALIBRACION_INICIO") { App.ovLine = "Prepárate: brazo apoyado y relajado."; App.countdown = ""; }
+}
+
+/* ---------- origen de datos ---------- */
+const fresh = () => !!App.source && nowS() - App.lastHost < .8;
+function send(cmd, what) {
+  const ok = App.source ? App.source.send(App.kind === "sim" ? cmd.trim() : cmd) : false;
+  if (!ok && what) toast(`No se envió «${what}»: sin enlace con el dispositivo.`, C.amber);
+  return ok;
+}
+async function confirmDiscard() {
+  if (rec.simulated || !rec.unsaved || rec.samples.length < 100) return true;
+  return await ask("Datos reales sin exportar", "La sesión actual tiene datos REALES sin exportar.\nSi continúas se descartarán. Puedes cancelar y exportarlos primero.", "Descartar y continuar");
+}
+function startSession(kind, source, name) {
+  rec.reset(name, kind === "sim");
+  Object.assign(App, { source, kind, dataEvents: false, dialect: kind === "sim" ? "v57" : null, last: null, prev: null, lastHost: -10, rtt: null, pingAt: null, route: false, routeAng: null, savedCount: -1, savedId: null, omega: 0, hold: {}, sessionStart: nowS(), sessionEnd: null, infoAsked: nowS() - 1.5 });
+  Twin.trail.length = 0;
+}
+async function stopSource(silent) {
+  const s = App.source, kind = App.kind; if (!s) return;
+  Object.values(App.timers).forEach(clearTimeout); App.source = null; App.kind = null; App.route = false; App.sessionEnd = nowS();
+  if (kind === "usb") await s.close();
+  if (!silent) toast(`${kind === "sim" ? "Simulador" : "USB"} desconectado. La sesión sigue disponible para exportar.`);
+}
+async function toggleSim() {
+  if (App.kind === "sim") return stopSource();
+  if (!await confirmDiscard()) return;
+  await stopSource(true);
+  const sim = new Simulator(receive); startSession("sim", sim, "SIMULADOR"); sim.send0 = sim.send.bind(sim); sim.send = c => (sim.send0(c), true); sim.start();
+}
+function serialWarning(t) { $("serialWarnText").textContent = "⚠ " + t; $("serialWarn").classList.remove("hidden"); }
+async function toggleUsb() {
+  if (App.kind === "usb") return stopSource();
+  const problem = SerialLink.problem(); if (problem) { serialWarning(problem); toast(problem, C.amber); return; }
+  if (App.connecting) return; if (!await confirmDiscard()) return;
+  App.connecting = true;
+  const link = new SerialLink(receive, () => { if (App.source === link) { App.source = null; App.kind = null; App.route = false; App.sessionEnd = nowS(); toast("Se perdió el enlace USB. Revisa el cable y vuelve a conectar.", C.red); } });
+  try {
+    await link.connect(); await stopSource(true); startSession("usb", link, link.label()); $("serialWarn").classList.add("hidden");
+    toast(`Conectado a ${link.label()} a 115200 bps.`, C.cyan);
+  } catch (e) {
+    if (e.name !== "NotFoundError") { const t = `No se pudo abrir el puerto (${e.message}). Cierra el Monitor Serie de Arduino o la app de escritorio. Si el navegador bloquea el acceso desde un archivo local, usa el Modo Simulador.`; serialWarning(t); toast(t, C.red); }
+    else toast("No se eligió ningún puerto.", C.muted);
+  } finally { App.connecting = false; }
+}
+
+/* ---------- comandos ---------- */
+function emergencyStop() {
+  Object.values(App.timers).forEach(clearTimeout);
+  // En DATA se usa STOP, que nunca reanuda; en el protocolo T/E/I la X tampoco alterna.
+  if (App.source && send(App.dialect === "v57" ? "X" : "STOP\n")) { toast("PARO enviado desde la aplicación.", C.red); return; }
+  App.notice = "⛔ PARO NO ENVIADO: sin enlace. Presiona el botón BOOT de la órtesis o corta su alimentación."; App.noticeUntil = nowS() + 6; toast(App.notice, C.red);
+}
+const known = () => { if (!App.source) { toast("Conecta el equipo o inicia el simulador.", C.amber); return false; } if (!App.dialect) { toast("Aún no llega telemetría: no se envían órdenes hasta reconocer el protocolo.", C.amber); return false; } return true; };
+const confirmMotion = (title, msg) => App.kind === "sim" ? Promise.resolve(true) : ask(title, msg);
+async function resume() {
+  if (!await confirmMotion("Reanudar", "El servo volverá a la posición de descanso.\n¿La causa del paro está resuelta?")) return;
+  if (App.last?.state === STOP) send(App.dialect === "data" ? "x\n" : "x", "reanudar");
+}
+async function actCalibrate() { if (!known()) return; const extra = App.last?.state === STOP ? "\n\nATENCIÓN: calibrar también REANUDA el equipo en paro." : "";
+  if (await confirmMotion("Calibración completa", "Dura unos 25 s: relajar la mano y luego mover el índice. El servo irá a θ mín." + extra)) send(App.dialect === "data" ? "C\n" : "c", "calibrar"); }
+async function actFixed() {
+  if (!known()) return; if (App.kind === "sim") return send("F", "calibración fija"); if (App.dialect === "data") { if (await confirmMotion("Calibración fija", "Deja la mano quieta.")) send("F\n", "calibración fija"); return; }
+  if (App.last?.state === STOP) return toast("Hay un paro activo: resuélvelo antes de reiniciar el equipo.", C.amber);
+  if (await ask("Calibración fija (reinicio del ESP32)", "El firmware v5.7 ejecuta la calibración fija al ENCENDER y no tiene un comando para repetirla.\nLa web reiniciará el ESP32 por la línea RTS: retira el dedo de la órtesis y deja la mano quieta 3 s.\nNo todas las placas admiten este reinicio; si no ocurre, pulsa el botón EN.", "Reiniciar ESP32")) {
+    try { await App.source.hardReset(); App.last = App.prev = null; rec.info = null; toast("Reinicio del ESP32 solicitado: calibración fija de arranque.", C.cyan); } catch (e) { toast("El adaptador no permite reiniciar: " + e.message, C.red); }
+  }
+}
+async function actRoute() { if (!known()) return;
+  if (await confirmMotion("Modo recorrido", "Moverás el servo manualmente y se guardarán INICIO y FINAL en la memoria.\nHazlo sin el dedo colocado." + (App.last?.state === STOP ? "\n\nATENCIÓN: este modo también REANUDA el equipo en paro." : ""))) send(App.dialect === "data" ? "R\n" : "r", "modo recorrido"); }
+async function actDemo() { if (!known()) return; if (App.last?.state === STOP) return toast("Primero reanuda el equipo.", C.amber);
+  if (await confirmMotion("Demostración", "El servo moverá el dedo dos ciclos sin señal muscular.\n¿Zona despejada?")) send(App.dialect === "data" ? "S\n" : "s", "demostración"); }
+function setMode(target) {
+  if (!known() || !App.last || App.last.mode === target) return;
+  if (target === MANUAL || App.last.mode === MANUAL) {
+    if (!caps()) return toast("El modo MANUAL requiere el firmware v5.8.", C.amber);
+    const go = () => { clearTimeout(App.timers.man); App.hold.man = 0; send(`MODE:${MODE_NAME[target]}\n`, "modo"); };
+    if (target !== MANUAL) return go();
+    return confirmMotion("Modo MANUAL", "El servo irá a θ mín y después seguirá el deslizador «Posición Manual MCP».\nMueve el deslizador despacio y vigila la mano.").then(ok => ok && go());
+  }
+  if (App.dialect === "data") return send(`MODE:${MODE_NAME[target]}\n`, "modo");
+  if (target === STAIR) return send("e", "modo escalonado");
+  for (let i = 0; i < (target - App.last.mode + 3) % 3; i++) send("m", "cambiar modo");
+}
+const SLIDERS = {
+  step:  { label: "vStep",  fmt: v => `${v}°`,              v57: v => `K${v}\n`,                       data: v => `STEP_DEG:${v}\n` },
+  pause: { label: "vPause", fmt: v => `${v.toFixed(1)} s`,  v57: v => `W${Math.round(v * 1000)}\n`,    data: v => `STEP_MS:${Math.round(v * 1000)}\n` },
+  tmin:  { label: "vMin",   fmt: v => `${v}°`,              v57: v => `N${v}\n`,                       data: v => `TMIN:${v}\n` },
+  tmax:  { label: "vMax",   fmt: v => `${v}°`,              v57: v => `M${v}\n`,                       data: v => `TMAX:${v}\n` },
+  thr:   { label: "vThr",   fmt: v => `${v} %`,             v57: v => `U${(v / 100).toFixed(2)}\n`,    data: v => `SENS:${(v / 100).toFixed(2)}\n` },
+  vel:   { label: "vVel",   fmt: v => `${v} %`,             v57: v => `VEL:${v}\n`,                    data: v => `VEL:${v}\n` }
+};
+/* Posición manual: se envía en tiempo real (máximo cada 50 ms) y nunca supera 75° ni θ máx. */
+function manFlush() {
+  if (!App.source || !caps() || App.last?.mode !== MANUAL || App.last.state === STOP) return;
+  App.manSent = nowS(); send(`MAN:${+$("man").value}\n`, "posición manual");
+}
+function manChanged() {
+  const el = $("man"), top = Math.min(MAN_MAX, Math.floor(App.last?.tmax ?? MAN_MAX));
+  if (+el.value > top) el.value = top;
+  set("vMan", el.value + "°"); App.hold.man = nowS() + 1.2; clearTimeout(App.timers.man);
+  if (nowS() - App.manSent >= .05) manFlush(); else App.timers.man = setTimeout(manFlush, 60);
+}
+function sliderChanged(id) {
+  const el = $(id), cfg = SLIDERS[id]; let v = +el.value;
+  if (id === "tmin") v = Math.min(v, Math.max(0, Math.floor((+$("tmax").value - 5) / 5) * 5));
+  if (id === "tmax") v = Math.max(v, Math.min(+el.max, +$("tmin").value + 5));
+  el.value = v; v = +el.value; $(cfg.label).textContent = cfg.fmt(v); App.hold[id] = nowS() + 1.2; clearTimeout(App.timers[id]);
+  App.timers[id] = setTimeout(() => { if (!known() || (id === "vel" && !caps())) return; const f = App.dialect === "data" ? cfg.data : cfg.v57; if (f) send(f(v), id); }, 300);
+}
+function sync(id, v) { if (v == null || nowS() < (App.hold[id] || 0)) return; const el = $(id), st = +el.step; el.value = Math.round(v / st) * st; $(SLIDERS[id].label).textContent = SLIDERS[id].fmt(id === "pause" ? v : Math.round(v)); }
+
+/* ---------- interfaz a 10 Hz ---------- */
+const set = (id, t, color) => { const e = $(id); if (e.textContent !== String(t)) e.textContent = t; if (color !== undefined) e.style.color = color; };
+const show = (id, on) => $(id).classList.toggle("hidden", !on);
+function routeDelta() { const ref = App.routeRef ?? App.routeOrigin; return App.routeAng != null && ref != null ? Math.abs(App.routeAng - ref) : 0; }
+function updateUi() {
+  const s = App.last, ok = fresh(), linked = !!App.source, t = nowS();
+  set("btnUsb", App.kind === "usb" ? "Desconectar USB" : "Conectar USB"); set("btnSim", App.kind === "sim" ? "DETENER SIMULADOR" : "MODO SIMULADOR DEMO"); show("simPanel", App.kind === "sim");
+  set("linkText", App.kind === "sim" ? "NeuroHand Studio · MODO SIMULADOR (datos sintéticos, sin hardware)" : App.kind === "usb" ? `NeuroHand Studio · USB ${rec.source} · 115200 bps · ${App.dialect === "data" ? "protocolo DATA" : App.dialect ? "firmware v5.6/v5.7" : "esperando telemetría"}` : "NeuroHand Studio · sin conexión");
+  const el = App.sessionStart == null ? 0 : Math.floor((App.sessionEnd ?? t) - App.sessionStart); set("clock", `${pad(Math.floor(el / 3600))}:${pad(Math.floor(el / 60) % 60)}:${pad(el % 60)}`);
+  set("latSerial", App.kind === "sim" ? "Serie: simulador" : App.kind === "usb" ? (App.rtt != null ? `Latencia serie: ${App.rtt.toFixed(0)} ms` : "Latencia serie: —") : "Serie: sin conexión");
+  const color = ok && s ? STATE_COLOR[s.state] : C.faint; $("app").style.setProperty("--state", color);
+  set("stateText", ok && s ? (rec.calibrating ? "CALIBRANDO" : STATE_NAME[s.state]) : !linked ? "SIN CONEXIÓN" : App.route ? "MODO RECORRIDO" : "SIN TELEMETRÍA");
+  set("modeText", ok && s ? "MODO " + MODE_NAME[s.mode] + (rec.demo ? " · DEMO" : "") : "");
+  // banner
+  const stopped = s?.state === STOP, notice = t < App.noticeUntil; show("banner", notice || stopped); show("btnResume", !notice); $("btnResume").disabled = !ok;
+  set("bannerText", notice ? App.notice : stopped ? `⛔ PARO DE EMERGENCIA · ${rec.stopReason || "motivo no recibido"} · servo sin fuerza${ok ? "" : " (sin telemetría)"}` : "");
+  // KPI
+  set("kReps", rec.reps); set("kRepsNote", rec.deviceReps != null ? `ciclos · equipo: ${rec.deviceReps}` : "ciclos completos");
+  const lat = rec.latencies.length ? rec.latencies[rec.latencies.length - 1] : null;
+  if (lat != null) { const tot = lat + 71; set("kLat", tot.toFixed(0) + " ms"); set("kLatBadge", tot <= 300 ? "META ≤ 300 ms CUMPLIDA" : "SUPERA 300 ms"); $("kLatBadge").style.background = tot <= 300 ? C.green : C.red; set("kLatNote", `${lat.toFixed(0)} medido + 71 estimado · n=${rec.latencies.length}`); }
+  else { set("kLat", "—"); set("kLatBadge", "META ≤ 300 ms"); $("kLatBadge").style.background = C.line; set("kLatNote", "medido + 71 ms de filtrado"); }
+  set("kSus", `${(rec.susNow / 1000).toFixed(1)}/${(rec.susLast / 1000).toFixed(1)} s`); set("kSusTot", `total ${(rec.susTotal / 1000).toFixed(1)} s`);
+  set("kFat", rec.fatigue != null ? rec.fatigue.toFixed(0) + " %" : "—"); set("kFatNote", rec.fatigueMax != null ? `máx ${rec.fatigueMax.toFixed(0)} % · suelta bajo 0.40·n_sost` : "caída de n_sost · suelta bajo 0.40");
+  // seguridad
+  if (!ok || !s) ["cWd", "cSig", "cFlex", "cSat"].forEach(i => set(i, "—", C.muted));
+  else {
+    const wd = stopped && rec.stopReason === "LECTURA DETENIDA"; set("cWd", wd ? "DISPARADO" : "OK", wd ? C.red : C.green);
+    if (stopped && rec.stopReason === "SENAL ANORMAL") set("cSig", "DISPARADO", C.red); else if (rec.info?.envMax > 0) { const q = s.env / rec.info.envMax; set("cSig", `${q < 4 ? "OK" : "ALERTA"} ${q.toFixed(1)}×`, q < 4 ? C.green : C.red); } else set("cSig", "sin calibración", C.muted);
+    const limit = LIMIT_S[s.mode], sec = rec.flexed / 1000, lastEv = rec.events[rec.events.length - 1];
+    if (s.state === EXT && lastEv?.type.startsWith("LIMITE")) set("cFlex", `CORTADO a ${limit} s`, C.amber); else set("cFlex", `OK ${sec.toFixed(1)} / ${limit} s`, sec > .8 * limit ? C.amber : C.green);
+    set("cSat", App.dialect === "data" ? "no informado" : s.sat ? "SATURADO" : "OK", App.dialect === "data" ? C.muted : s.sat ? C.red : C.green);
+  }
+  set("cCount", `Paros: ${rec.stops} · cortes por límite: ${rec.limits} · calib. fallidas: ${rec.calibFails}`);
+  // consola
+  $("console").disabled = !linked || !App.dialect || App.route || rec.calibrating || rec.demo;
+  $("tmax").max = App.dialect === "data" ? 120 : 75;           // firmware v5.7: recorrido de v5.5 (hasta 120)
+  const i = rec.info;
+  set("infoText", i ? (i.envMax != null ? `Reposo ${i.envRest.toFixed(1)}${i.sd != null ? ` · ruido ${i.sd.toFixed(1)}` : ""} · contracción ${i.envMax.toFixed(1)}` : `Basal ${i.envRest.toFixed(1)} ADC`) : "Calibración: sin datos");
+  if (i) { sync("step", i.step); sync("pause", i.pauseMs / 1000); if (i.frac != null) sync("thr", i.frac * 100); }
+  if (ok && s) {
+    document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("on", +b.dataset.mode === s.mode));
+    show("stair", s.mode === STAIR); sync("tmin", s.tmin); sync("tmax", s.tmax); sync("vel", s.vel);
+    if (s.man != null && nowS() >= (App.hold.man || 0)) { $("man").value = Math.round(s.man); set("vMan", Math.round(s.man) + "°"); }
+    set("limitNote", s.mode === MANUAL ? "MANUAL: sin sEMG · vuelve a θ mín tras 60 s flexionado sin cambios" : s.mode === STAIR ? "Límite dedicado de flexión continua: 60 s" : "Límite de flexión continua: 15 s");
+    set("rangeNote", `Rango ${s.tmin.toFixed(0)}°–${s.tmax.toFixed(0)}° (Δθ = ${(s.tmax - s.tmin).toFixed(0)}°) · en reposo el dedo vuelve a θ mín`);
+    if (s.mode === STAIR) { const st = i?.step ?? +$("step").value, pz = i?.pauseMs ?? +$("pause").value * 1000, n = Math.ceil((s.tmax - s.tmin) / Math.max(st, 1)), tot = (n - 1) * (pz / 1000 + .3) + .3; set("stairNote", `${n} escalones · llegar a θ máx tarda ≈ ${tot.toFixed(1)} s${tot > 60 ? " · el límite de 60 s corta antes" : ""}`); }
+  }
+  // velocidad, modo manual y velocidades angulares
+  const can = caps();
+  $("vel").disabled = !can; document.querySelectorAll('[data-nudge^="vel:"], [data-mode="3"]').forEach(b => b.disabled = !can);
+  set("capNote", linked && App.dialect && !can ? "Velocidad y MANUAL requieren el firmware v5.8 (el conectado no los informa)." : "");
+  show("manualBox", ok && s?.mode === MANUAL);
+  $("man").disabled = !can || stopped; document.querySelectorAll('[data-nudge^="man:"]').forEach(b => b.disabled = !can || stopped);
+  App.omega = ok && s && !App.route ? omegaMcp(rec.samples, rec.seg) : 0;
+  [["wMcp", 1], ["wIfp", K_IFP], ["wIfd", K_IFD]].forEach(([id, f]) => set(id, ok && s ? fmtW(f * App.omega) + " °/s" : "—"));
+  // superposición
+  show("overlay", App.route || rec.calibrating);
+  if (App.route) { const d = routeDelta(); show("ovRoute", true); set("ovTitle", "MODO RECORRIDO DEL SERVO"); set("ovText", App.routeText + (App.ovLine ? "\n" + App.ovLine : "")); set("ovDelta", App.routeAng != null ? `Servo ${App.routeAng.toFixed(0)}° · Δθ = ${d.toFixed(0)}°` : "Esperando el ángulo del servo…", d > 75 ? C.amber : C.cyan); set("ovAlert", d > 75 ? `⚠ Δθ = ${d.toFixed(0)}° supera el diseño de 75° del artículo${d > 120 ? ": el firmware lo limitará a 120°" : ""}.` : ""); }
+  else if (rec.calibrating) { show("ovRoute", false); set("ovTitle", "CALIBRACIÓN EN CURSO" + (App.countdown ? ` · ${App.countdown} s` : "")); set("ovText", App.ovLine); set("ovDelta", ""); set("ovAlert", ""); }
+}
+function keepAlive(t) {
+  if (App.kind !== "usb" || App.dialect === "data" || !App.dialect || App.route || rec.calibrating || rec.demo) return;
+  if (t >= App.nextPing) { App.nextPing = t + 1; if (App.pingAt != null && t - App.pingAt > 2.5) App.rtt = null; App.pingAt = t; App.source.send("?"); }
+  if (!rec.info && fresh() && t - App.infoAsked > 3) { App.infoAsked = t; App.source.send("i"); }
+}
+let nextUi = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  if (!App.user) return;
+  const t = nowS();
+  if (App.kind === "sim") App.source.advance(t);
+  if (t >= nextUi) { nextUi = t + .1; updateUi(); if (App.source) keepAlive(t); }
+  if (App.tab !== "live") return;
+  const s = App.last, disp = s ? s.ms + clamp((t - App.lastHost) * 1000, 0, 60) : 0;
+  drawScope(rec, disp); drawPlot(rec, disp);
+  const o = { theta: 0, tmin: 0, tmax: 75, state: REST, has: !!s, sim: rec.simulated, joint: App.joint, step: 0, omega: App.omega };
+  if (App.route && App.routeAng != null) { o.theta = Math.min(routeDelta(), 90); o.has = true; }
+  else if (s) { const a = clamp((t - App.lastHost) / .02, 0, 1), from = App.prev?.th ?? s.th; Object.assign(o, { theta: from + (s.th - from) * a, tmin: s.tmin, tmax: s.tmax, state: s.state, step: s.mode === STAIR ? (rec.info?.step ?? 4) : 0 }); }
+  Twin.draw(o);
+}
+
+/* ---------- pacientes y sesiones ---------- */
+function newPatient(after) {
+  openModal(`<h2>Nuevo paciente</h2><div class="note">El código PAC-NN se asigna automáticamente.</div>
+    <div class="note">Nombre completo</div><input id="mName">
+    <div class="row"><div style="width:90px"><div class="note">Edad</div><input id="mAge" maxlength="3"></div><div style="flex:1"><div class="note">Fase del ACV</div><select id="mPhase"><option>Aguda</option><option>Subaguda</option><option selected>Crónica</option></select></div></div>
+    <div class="note">Diagnóstico</div><textarea id="mDiag" rows="3"></textarea><div class="err" id="mErr"></div>
+    <div class="actions"><button id="mNo">Cancelar</button><button class="save" id="mOk">Guardar paciente</button></div>`, () => {
+      $("mName").focus(); $("mNo").onclick = () => closeModal();
+      $("mOk").onclick = () => { const n = $("mName").value.trim(), a = num($("mAge").value); if (n.length < 3) return $("mErr").textContent = "Escribe el nombre del paciente."; if (!Number.isInteger(a) || a < 1 || a > 120) return $("mErr").textContent = "La edad debe estar entre 1 y 120.";
+        const p = Store.addPatient(n, a, $("mPhase").value, $("mDiag").value); closeModal(); after(p); };
+    });
+}
+const options = (list, current, first) => (first ? `<option value="">${first}</option>` : "") + list.map(v => `<option value="${esc(v)}"${String(v) === String(current ?? "") ? " selected" : ""}>${esc(v)}</option>`).join("");
+const painList = from => Array.from({ length: 11 - from }, (_, i) => i + from);
+
+/* ---------- feedback clínico post-sesión ---------- */
+function feedbackDialog() {
+  if (!App.active) return toast("Selecciona un paciente (o crea uno nuevo) antes de registrar el feedback.", C.amber);
+  const p = Store.patient(App.active), list = Store.sessionsOf(p.Id), saved = list.find(x => x.Id === App.savedId), run = rec.samples.length >= 50;
+  const dest = [];
+  if (saved) dest.push(["saved", `Completar la sesión guardada a las ${hhmm(new Date(saved.FechaHora))}`]);
+  if (run) dest.push(["new", `Nueva sesión con la corrida actual (${rec.simulated ? "SIMULADA" : "REAL"} · ${rec.reps} rep.)`]);
+  if (!saved && list.length) { const l = list[list.length - 1]; dest.push(["last", `Completar la última sesión (${ddmm(new Date(l.FechaHora))} ${hhmm(new Date(l.FechaHora))})`]); }
+  if (!dest.length) return toast("No hay corrida ni sesiones de este paciente: conecta el equipo o inicia el simulador.", C.amber);
+  const targetOf = v => v === "saved" ? saved : v === "last" ? list[list.length - 1] : null;
+  openModal(`<h2>Feedback Clínico Post-Sesión</h2><div class="note">${esc(p.Codigo)} · ${esc(p.Nombre)}</div>
+    <div class="note" style="margin-top:8px">Sesión</div><select id="fbDest">${dest.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("")}</select>
+    <div class="row" style="margin-top:6px">
+      <div style="flex:1"><div class="note">Dolor / incomodidad (1 = ninguno, 10 = máximo)</div><select id="fbPain"></select></div>
+      <div style="flex:1"><div class="note">Espasticidad percibida</div><select id="fbSpast"></select></div>
+      <div style="width:110px"><div class="note">Meta de repeticiones</div><input id="fbGoal" type="number" min="1" max="200"></div></div>
+    <div class="note" style="margin-top:6px">Comentarios del paciente sobre el tratamiento</div><textarea id="fbText" rows="3" maxlength="1000"></textarea>
+    <div class="note" style="margin-top:6px">Nota del terapeuta / evolución</div><textarea id="fbNotes" rows="3" maxlength="2000"></textarea>
+    <div class="err" id="fbErr"></div>
+    <div class="actions"><button id="mNo">Cancelar</button><button class="save" id="mOk">Guardar feedback</button></div>`, () => {
+      const fill = () => { const x = targetOf($("fbDest").value), eva = x ? x.DolorEva : +$("qEva").value;
+        $("fbPain").innerHTML = options(painList(1), eva >= 1 ? eva : "", "Selecciona…"); $("fbSpast").innerHTML = options(SPAST, x?.Espasticidad, "Selecciona…");
+        $("fbGoal").value = x?.MetaRepeticiones ?? $("qGoal").value; $("fbText").value = x?.ComentariosPaciente ?? ""; $("fbNotes").value = x ? x.NotasClinicas || "" : $("qNote").value; };
+      fill(); $("fbDest").onchange = fill; $("mNo").onclick = () => closeModal();
+      $("mOk").onclick = () => {
+        const pain = num($("fbPain").value), spast = $("fbSpast").value, goal = num($("fbGoal").value);
+        if (Number.isNaN(pain) || !spast) return $("fbErr").textContent = "Indica el dolor y la espasticidad.";
+        if (!Number.isInteger(goal) || goal < 1 || goal > 200) return $("fbErr").textContent = "La meta de repeticiones debe estar entre 1 y 200.";
+        let x = targetOf($("fbDest").value);
+        if (!x) { x = rec.toSession(p.Id, App.user.name, pain, $("fbNotes").value); Store.data.Sesiones.push(x); App.savedCount = rec.samples.length; App.savedId = x.Id; }
+        Object.assign(x, { DolorEva: pain, Espasticidad: spast, MetaRepeticiones: goal, ComentariosPaciente: $("fbText").value.trim(), NotasClinicas: $("fbNotes").value.trim() });
+        Store.save(); $("qNote").value = ""; $("qGoal").value = goal; App.selected = p.Id; closeModal(); refreshClinical();
+        toast(`Feedback guardado: ${p.Codigo} · dolor ${pain} · espasticidad ${spast}`, C.green);
+        openModal(`<h2>Feedback guardado</h2>${suggestHtml(p.Id)}<div class="actions"><button class="primary" id="mNo">Cerrar</button></div>`, () => $("mNo").onclick = () => closeModal());
+      };
+    });
+}
+function openSession(x) {
+  const p = Store.patient(x.IdPaciente), d = new Date(x.FechaHora), fact = (n, v) => `<div><span class="cap">${n}</span><b>${esc(v)}</b></div>`, comp = compliance(x);
+  openModal(`<div class="between"><h2>${esc(p?.Codigo ?? "—")} · ${esc(d.toLocaleDateString("es-PE"))} ${hhmm(d)}</h2><span class="badge" style="color:${x.EsSimulada ? C.pink : C.green}">${x.EsSimulada ? "SIMULADA" : "REAL"}</span></div>
+    <div class="note">${esc(p?.Nombre ?? "Paciente eliminado")} · Terapeuta: ${esc(x.Terapeuta)}</div><div class="facts">
+    ${fact("Modo", x.Modo)}${fact("Rango θ mín–θ máx", `${x.ThetaMinGrados}°–${x.ThetaMaxGrados}°`)}${fact("Escalón", x.Modo === "ESCALONADO" ? `${x.PasoEscalonGrados}° cada ${x.PausaEscalonSeg} s` : "—")}${fact("Repeticiones", x.Repeticiones)}
+    ${fact("Tiempo sostenido medio", `${(+x.TiempoSostenidoMedioSeg || 0).toFixed(1)} s`)}${fact("Basal µr", `${(+x.BasalMuR || 0).toFixed(1)} ADC`)}${fact("Latencia media", x.LatenciaMediaMs != null ? `${x.LatenciaMediaMs} ms` : "no medida")}${fact("Fatiga", x.FatigaPct != null ? `${x.FatigaPct} %` : "no medida")}${fact("Velocidad del servo", `${x.VelocidadPct ?? 100} %`)}${fact("Cumplimiento", comp != null ? `${comp} % de ${x.MetaRepeticiones}` : "sin meta")}</div>
+    <div class="row" style="margin-top:10px"><div style="flex:1"><div class="note">Dolor / incomodidad</div><select id="mPain">${options(painList(0), x.DolorEva)}</select></div><div style="flex:1"><div class="note">Espasticidad percibida</div><select id="mSpast">${options(SPAST, x.Espasticidad, "Sin registro")}</select></div></div>
+    <div class="note" style="margin-top:6px">Comentarios del paciente</div><textarea id="mText" rows="3"></textarea>
+    <div class="cap" style="margin-top:8px">Nota clínica / evolución</div><textarea id="mNotes" rows="3"></textarea>
+    <div class="actions"><button id="mNo">Cerrar</button><button class="save" id="mOk">Guardar cambios</button></div>`, () => {
+      $("mNotes").value = x.NotasClinicas || ""; $("mText").value = x.ComentariosPaciente || ""; $("mNo").onclick = () => closeModal();
+      $("mOk").onclick = () => { Object.assign(x, { NotasClinicas: $("mNotes").value.trim(), ComentariosPaciente: $("mText").value.trim(), DolorEva: +$("mPain").value, Espasticidad: $("mSpast").value || null }); Store.save(); closeModal(); refreshClinical(); };
+    });
+}
+function renderQuick() {
+  const list = $("qList"); list.innerHTML = "";
+  Store.search($("qSearch").value).slice(0, 40).forEach(p => { const d = document.createElement("div"); d.className = "item" + (App.active === p.Id ? " on" : ""); d.innerHTML = `<b class="mono" style="color:var(--cyan)">${esc(p.Codigo)}</b> <span style="font-size:11.5px">${esc(p.Nombre)}</span>`; d.onclick = () => { App.active = p.Id; renderQuick(); }; list.appendChild(d); });
+  const p = App.active && Store.patient(App.active); set("qActive", p ? `Paciente: ${p.Codigo} · ${p.Nombre}` : "Selecciona un paciente para guardar la sesión", p ? C.cyan : C.amber);
+  $("qSug").innerHTML = p ? suggestHtml(p.Id) : "";
+}
+function renderToday() {
+  const box0 = $("today"), items = Store.today().slice(0, 6); box0.innerHTML = items.length ? "" : '<div class="note">Aún no hay sesiones guardadas hoy.</div>';
+  items.forEach(x => { const d = document.createElement("div"); d.className = "item"; d.innerHTML = `<div style="font-size:11px">${hhmm(new Date(x.FechaHora))} · ${esc(Store.patient(x.IdPaciente)?.Codigo ?? "—")} · ${esc(x.ThetaMinGrados)}°–${esc(x.ThetaMaxGrados)}° · ${esc(x.Modo)}</div><div class="tag" style="color:${x.EsSimulada ? C.pink : C.green}">${x.EsSimulada ? "SIMULADA" : "REAL"}</div>`; d.onclick = () => openSession(x); box0.appendChild(d); });
+}
+function renderPatients() {
+  const items = Store.search($("pSearch").value); if (!items.some(p => p.Id === App.selected)) App.selected = items[0]?.Id ?? null;
+  const list = $("plist"); list.innerHTML = "";
+  items.forEach(p => { const d = document.createElement("div"); d.className = "item" + (App.selected === p.Id ? " on" : ""); d.innerHTML = `<div class="between"><b class="mono" style="color:var(--cyan)">${esc(p.Codigo)}</b><span class="tag" style="color:var(--pink)">${p.EsEjemploSimulado ? "EJEMPLO" : ""}</span></div><div style="font-size:11.5px">${esc(p.Nombre)}</div><div class="note">${esc(p.Edad)} años · ACV ${esc(String(p.FaseAcv).toLowerCase())}</div>`; d.onclick = () => { App.selected = p.Id; $("fStatus").textContent = ""; renderPatients(); }; list.appendChild(d); });
+  const p = App.selected && Store.patient(App.selected);
+  $("fCode").value = p?.Codigo ?? ""; $("fName").value = p?.Nombre ?? ""; $("fAge").value = p?.Edad ?? ""; $("fDiag").value = p?.Diagnostico ?? ""; $("fPhase").value = p?.FaseAcv ?? "Crónica"; show("fExample", !!p?.EsEjemploSimulado); $("fSave").disabled = !p;
+  const ses = p ? Store.sessionsOf(p.Id) : []; set("sTitle", p ? `Sesiones · ${p.Codigo} · ${ses.length} registrada(s)` : "Sesiones del paciente");
+  const rows = $("sRows"); rows.innerHTML = "";
+  ses.forEach(x => { const d = new Date(x.FechaHora), tr = document.createElement("tr"); tr.innerHTML = [`${ddmm(d)} ${hhmm(d)}`, x.Modo, `${x.ThetaMinGrados}°–${x.ThetaMaxGrados}°`, `${x.VelocidadPct ?? 100} %`, x.Repeticiones, compliance(x) != null ? compliance(x) + " %" : "—", (+x.TiempoSostenidoMedioSeg || 0).toFixed(1), x.FatigaPct != null ? Math.round(x.FatigaPct) + " %" : "—", (+x.BasalMuR || 0).toFixed(1), x.DolorEva, x.Espasticidad || "—", x.EsSimulada ? "SIMULADA" : "REAL", [x.ComentariosPaciente && "Paciente: " + x.ComentariosPaciente, x.NotasClinicas].filter(Boolean).join(" · ")].map(v => `<td>${esc(v)}</td>`).join(""); tr.onclick = () => openSession(x); rows.appendChild(tr); });
+  $("sugBox").innerHTML = p ? suggestHtml(p.Id) : ""; $("patCsv").disabled = !ses.length;
+  App.shown = ses; drawTrends();
+}
+function drawTrends() {
+  if (App.tab !== "patients") return; const s = App.shown || [];
+  drawTrend("chC", "DOLOR Y CUMPLIMIENTO ENTRE SESIONES", s, { name: "Dolor", unit: "1–10", color: C.red, values: s.map(x => x.DolorEva) }, { name: "Cumplimiento", unit: "%", color: C.green, values: s.map(compliance) });
+  drawTrend("chD", "VELOCIDAD Y REPETICIONES", s, { name: "Velocidad", unit: "%", color: C.violet, values: s.map(x => x.VelocidadPct ?? 100) }, { name: "Repeticiones", unit: "n", color: C.cyan, values: s.map(x => x.Repeticiones) });
+  drawTrend("chA", "PROGRESIÓN DEL RANGO Y TIEMPO SOSTENIDO", s, { name: "θ máx", unit: "°", color: C.green, values: s.map(x => x.ThetaMaxGrados) }, { name: "Sostenido medio", unit: "s", color: C.amber, values: s.map(x => x.TiempoSostenidoMedioSeg) });
+  drawTrend("chB", "EVOLUCIÓN DE LA FATIGA Y DEL BASAL", s, { name: "Fatiga", unit: "%", color: C.pink, values: s.map(x => x.FatigaPct) }, { name: "Basal µr", unit: "ADC", color: C.cyan, values: s.map(x => x.BasalMuR) });
+}
+function refreshClinical() { renderQuick(); renderToday(); renderPatients(); }
+async function saveSession() {
+  if (!App.active) return toast("Selecciona un paciente (o crea uno nuevo) antes de guardar.", C.amber);
+  if (rec.samples.length < 50) return toast("No hay una corrida para guardar: conecta el equipo o inicia el simulador.", C.amber);
+  if (App.savedCount === rec.samples.length && !await ask("Sesión repetida", "Esta corrida ya se guardó y no hay datos nuevos.\n¿Guardarla otra vez?", "Guardar otra vez")) return;
+  const x = rec.toSession(App.active, App.user.name, +$("qEva").value, $("qNote").value), goal = num($("qGoal").value);
+  x.MetaRepeticiones = Number.isInteger(goal) && goal > 0 ? goal : null; x.Espasticidad = null; x.ComentariosPaciente = "";
+  Store.data.Sesiones.push(x); Store.save(); App.savedCount = rec.samples.length; App.savedId = x.Id; $("qNote").value = "";
+  toast(`Sesión guardada: ${Store.patient(App.active).Codigo} · ${x.ThetaMinGrados}°–${x.ThetaMaxGrados}° · ${x.Modo} · ${x.EsSimulada ? "SIMULADA" : "REAL"}`, C.green); App.selected = App.active; refreshClinical();
+}
+function historyCsvText(patientId) {
+  const head = "codigo,nombre,edad,fase_acv,ejemplo_simulado,fecha_hora,terapeuta,modo,theta_min,theta_max,paso_deg,pausa_s,repeticiones,sostenido_medio_s,basal_mur,latencia_ms,fatiga_pct,dolor_eva,origen,notas,velocidad_pct,meta_repeticiones,cumplimiento_pct,espasticidad,comentarios_paciente";
+  const rows = Store.data.Sesiones.filter(x => !patientId || x.IdPaciente === patientId).sort((a, b) => new Date(a.FechaHora) - new Date(b.FechaHora)).map(x => { const p = Store.patient(x.IdPaciente) || {}; return [p.Codigo, p.Nombre, p.Edad, p.FaseAcv, p.EsEjemploSimulado ? "SI" : "NO", x.FechaHora, x.Terapeuta, x.Modo, x.ThetaMinGrados, x.ThetaMaxGrados, x.PasoEscalonGrados, x.PausaEscalonSeg, x.Repeticiones, x.TiempoSostenidoMedioSeg, x.BasalMuR, x.LatenciaMediaMs, x.FatigaPct, x.DolorEva, x.EsSimulada ? "SIMULADA" : "REAL", x.NotasClinicas, x.VelocidadPct ?? 100, x.MetaRepeticiones, compliance(x), x.Espasticidad, x.ComentariosPaciente].map(csvCell).join(","); });
+  return [head, ...rows].join("\r\n");
+}
+function historyCsv(patientId) {
+  const p = patientId && Store.patient(patientId);
+  download(`NeuroHand_${p ? p.Codigo : "historial"}_${stamp().replace(/\D/g, "")}.csv`, historyCsvText(patientId));
+}
+async function importJson(file) {
+  try { const d = JSON.parse((await file.text()).replace(/^﻿/, "")); if (!Store.valid(d)) throw new Error("estructura no reconocida");
+    if (!await ask("Importar historial", `Se reemplazará el historial de este navegador por ${d.Pacientes.length} pacientes y ${d.Sesiones.length} sesiones.\nHaz antes un respaldo si lo necesitas.`, "Reemplazar")) return;
+    Store.data = d; Store.save(); App.active = App.selected = null; refreshClinical(); toast("Historial importado.", C.green);
+  } catch (e) { toast("No se pudo importar: " + e.message, C.red); ask("Importación fallida", e.message, "Cerrar", null); }
+}
+function exportDialog() {
+  if (!rec.samples.length && !rec.events.length) return toast("Todavía no hay datos que exportar.", C.amber);
+  const base = `${rec.simulated ? "SIM" : "REAL"}_NeuroHand_${stamp().replace(/\D/g, "")}`;
+  openModal(`<h2>Exportar sesión</h2><p>${rec.samples.length} muestras · ${rec.events.length} eventos · origen: ${rec.simulated ? "SIMULADOR (datos sintéticos)" : "HARDWARE"}</p><div class="actions" style="justify-content:flex-start"><button class="primary" id="xS">Telemetría .csv</button><button class="primary" id="xE">Eventos .csv</button><button class="primary" id="xR">Resumen ABET .md</button></div><div class="actions"><button id="mNo">Cerrar</button></div>`, () => {
+    $("xS").onclick = () => { download(base + "_muestras.csv", rec.samplesCsv(App.joint)); rec.unsaved = false; };
+    $("xE").onclick = () => download(base + "_eventos.csv", rec.eventsCsv());
+    $("xR").onclick = () => download(base + "_resumen_ABET.md", rec.summary(App.joint), "text/markdown");
+    $("mNo").onclick = () => closeModal();
+  });
+}
+function showTab(tab) { App.tab = tab; [["live", "live", "tabLive"], ["patients", "patients", "tabPat"], ["norm", "norms", "tabNorm"]].forEach(([k, view, btn]) => { show(view, tab === k); $(btn).classList.toggle("on", tab === k); }); if (tab === "patients") renderPatients(); }
+
+/* ---------- sesión de usuario ---------- */
+function enter(user) {
+  App.user = user; show("login", false); show("app", true); set("uName", user.name); set("uRole", user.role); set("uIni", (user.name[0] || "?").toUpperCase());
+  $("pass").value = ""; showTab("live"); refreshClinical(); $("log").innerHTML = ""; toast(`Sesión de ${user.name}. Conecta el ESP32 por USB o inicia el modo simulador.`);
+  if (Store.warning) toast(Store.warning, C.amber);
+  if (Storage.broken) toast("El navegador bloquea el almacenamiento local: los datos no se conservarán.", C.red);
+  const p = SerialLink.problem(); if (p) serialWarning(p); updateUi();
+}
+async function logout() {
+  if (!await confirmDiscard()) return;
+  await stopSource(true); closeModal(); rec.reset("", false); Object.assign(App, { user: null, last: null, prev: null, active: null, sessionStart: null });
+  show("app", false); show("login", true); show("createForm", false); show("loginForm", true); $("user").focus();
+}
+
+/* ---------- eventos de interfaz ---------- */
+function init() {
+  Users.load(); Store.load();
+  $("loginForm").onsubmit = e => { e.preventDefault(); const u = $("user").value, p = $("pass").value; if (!u.trim() || !p) return set("loginErr", "Escribe tu usuario y tu contraseña.");
+    const who = Users.auth(u, p); if (!who) { $("pass").value = ""; return set("loginErr", "Usuario o contraseña incorrectos."); } set("loginErr", ""); enter(who); };
+  $("guest").onclick = () => enter({ user: "invitado", name: "Invitado Demo", role: "Invitado" });
+  $("showCreate").onclick = () => { show("loginForm", false); show("createForm", true); };
+  $("backLogin").onclick = () => { show("createForm", false); show("loginForm", true); };
+  $("createForm").onsubmit = e => { e.preventDefault(); if ($("newPass").value !== $("newPass2").value) return set("createErr", "Las contraseñas no coinciden.");
+    const err = Users.create($("newUser").value, $("newName").value, $("newPass").value); if (err) return set("createErr", err); const who = Users.auth($("newUser").value, $("newPass").value); e.target.reset(); set("createErr", ""); enter(who); };
+  $("btnUsb").onclick = toggleUsb; $("btnSim").onclick = toggleSim; $("btnStop").onclick = emergencyStop; $("btnResume").onclick = resume; $("btnLogout").onclick = logout;
+  $("tabLive").onclick = () => showTab("live"); $("tabPat").onclick = () => showTab("patients"); $("tabNorm").onclick = () => showTab("norm");
+  $("qFeedback").onclick = feedbackDialog; $("patCsv").onclick = () => App.selected && historyCsv(App.selected);
+$("serialWarnClose").onclick = () => show("serialWarn", false);
+  $("btnCal").onclick = actCalibrate; $("btnFix").onclick = actFixed; $("btnRoute").onclick = actRoute; $("btnDemo").onclick = actDemo; $("btnInfo").onclick = () => known() && send("i", "leer ajustes");
+  $("btnSpasm").onclick = () => App.kind === "sim" && App.source.spasm();
+  document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(+b.dataset.mode));
+  Object.keys(SLIDERS).forEach(id => $(id).oninput = () => sliderChanged(id));
+  $("man").oninput = manChanged;
+  document.querySelectorAll("[data-nudge]").forEach(b => b.onclick = () => { const [id, d] = b.dataset.nudge.split(":"); $(id).value = +$(id).value + +d; id === "man" ? manChanged() : sliderChanged(id); });
+  $("ovRoute").querySelectorAll("[data-key]").forEach(b => b.onclick = () => send(b.dataset.key, "recorrido"));
+  $("torque").oninput = e => { App.joint = +e.target.value; set("vTorque", App.joint.toFixed(2) + " N·m"); };
+  for (let i = 0; i <= 10; i++) $("qEva").add(new Option(i, i));
+  $("qSearch").oninput = renderQuick; $("qNew").onclick = () => newPatient(p => { App.active = App.selected = p.Id; $("qSearch").value = ""; refreshClinical(); toast(`Paciente creado: ${p.Codigo}`, C.green); });
+  $("pNew").onclick = () => newPatient(p => { App.selected = p.Id; $("pSearch").value = ""; refreshClinical(); });
+  $("pSearch").oninput = renderPatients; $("qSave").onclick = saveSession; $("btnExport").onclick = exportDialog;
+  $("fSave").onclick = () => { const p = Store.patient(App.selected); if (!p) return; const n = $("fName").value.trim(), a = num($("fAge").value); if (n.length < 3) return set("fStatus", "El nombre es muy corto."); if (!Number.isInteger(a) || a < 1 || a > 120) return set("fStatus", "La edad debe estar entre 1 y 120.");
+    Object.assign(p, { Nombre: n, Edad: a, FaseAcv: $("fPhase").value, Diagnostico: $("fDiag").value.trim() }); Store.save(); refreshClinical(); set("fStatus", "Cambios guardados."); };
+  $("histCsv").onclick = () => historyCsv();$("histJson").onclick = () => download(`historial_sesiones_${stamp().replace(/\D/g, "")}.json`, JSON.stringify(Store.data, null, 2), "application/json");
+  $("histImport").onclick = () => $("importFile").click(); $("importFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) importJson(f); };
+  const tw = $("twin"); let drag = null;
+  tw.addEventListener("wheel", e => { e.preventDefault(); Twin.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.offsetX, e.offsetY); }, { passive: false });
+  tw.onpointerdown = e => { drag = [e.clientX, e.clientY]; tw.setPointerCapture(e.pointerId); }; tw.onpointerup = tw.onpointercancel = () => drag = null;
+  tw.onpointermove = e => { if (!drag) return; Twin.pan.x += e.clientX - drag[0]; Twin.pan.y += e.clientY - drag[1]; drag = [e.clientX, e.clientY]; }; tw.ondblclick = () => Twin.reset();
+  window.addEventListener("keydown", e => {
+    if (!App.user) return;
+    if (e.key === "Escape") { e.preventDefault(); if (!e.repeat) { closeModal(false); emergencyStop(); } return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range"; if (typing) return;
+    const k = e.key.toLowerCase();
+    if (k === "x") { e.preventDefault(); return emergencyStop(); }
+    if (!$("modal").classList.contains("hidden") || $("console").disabled) return;
+    const act = { c: actCalibrate, f: actFixed, r: actRoute, s: actDemo }[k]; if (act) { e.preventDefault(); act(); }
+  }, true);
+  window.addEventListener("resize", drawTrends);
+  window.addEventListener("beforeunload", e => { if (!rec.simulated && rec.unsaved && rec.samples.length > 100) { e.preventDefault(); e.returnValue = ""; } });
+  requestAnimationFrame(frame); $("user").focus();
+}
+init();
+window.NH = { App, K, rec, parseLine, Store, Users, Simulator, sha256, suggestNext, historyCsvText };
+</script>
+</body>
+</html>
